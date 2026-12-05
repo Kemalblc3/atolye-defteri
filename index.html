@@ -118,7 +118,7 @@ button { cursor: pointer; }
 
 /* Form */
 .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); }
-.addform { display: grid; grid-template-columns: 1.2fr 1.4fr .8fr 1fr auto; gap: 10px; align-items: end; }
+.addform { display: grid; grid-template-columns: 1.2fr 1.4fr 132px .8fr 1fr auto; gap: 10px; align-items: end; }
 .fld { display: grid; gap: 4px; min-width: 0; }
 .fld label { font-size: .74rem; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
 .inp { width: 100%; border: 1px solid var(--line); background: var(--field); border-radius: 8px; padding: 9px 10px; min-width: 0; }
@@ -247,27 +247,16 @@ button.badge:hover { filter: brightness(1.12); }
 .modal p { margin: 0; color: var(--muted); font-size: .88rem; }
 .modal textarea { width: 100%; min-height: 200px; font: 500 .78rem/1.45 var(--f-mono); }
 .modal .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
-/* Sipariş formunda kayıtlı müşteri/ürün seçimi */
-.pick-in { display: flex; gap: 6px; min-width: 0; }
-.pick-in .inp { flex: 1 1 auto; }
-.pick-btn { flex: none; width: 40px; border: 1px solid var(--line); background: var(--field); color: var(--ink); border-radius: 8px; display: grid; place-items: center; }
-.pick-btn:hover { border-color: var(--accent); color: var(--accent); }
-.modal.pick-sheet { width: min(480px, 100%); max-height: min(640px, 100%); display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
-.pick-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.pick-list { overflow: auto; display: grid; gap: 6px; align-content: start; min-height: 120px; overscroll-behavior: contain; }
-.pick-item { display: flex; align-items: center; gap: 10px; text-align: left; border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 8px 10px; width: 100%; min-height: 54px; }
-.pick-item:hover { border-color: var(--accent); background: var(--field); }
-.pick-item .avatar { width: 34px; height: 34px; font-size: .8rem; }
-.pick-item.new { border-style: dashed; }
-.pi-main { flex: 1; min-width: 0; display: grid; }
-.pi-main b { overflow-wrap: anywhere; font-weight: 700; }
-.pi-main small { color: var(--muted); font-size: .78rem; }
-.pi-price { font: 600 .9rem var(--f-mono); white-space: nowrap; font-variant-numeric: tabular-nums; }
-@media (max-width: 560px) {
-  .pick-back { place-items: end center; padding-bottom: 0; }
-  .modal.pick-sheet { border-radius: 16px 16px 0 0; max-height: 85vh; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
-  .pick-btn { width: 46px; }
-}
+/* Sipariş formu: adet seçici ve toplam */
+.qty { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 8px; background: var(--field); overflow: hidden; }
+.qty .inp { border: 0; border-radius: 0; text-align: center; font-family: var(--f-mono); padding-inline: 4px; background: transparent; width: 100%; min-width: 0; }
+.qty .inp:focus { box-shadow: none; }
+.qty:focus-within { border-color: var(--accent); }
+.qbtn { flex: none; width: 40px; border: 0; background: transparent; font-size: 1.25rem; font-weight: 700; line-height: 1; color: var(--ink); }
+.qbtn:hover { background: var(--line); }
+.qtychip { font: 600 .78rem var(--f-mono); background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; white-space: nowrap; vertical-align: 2px; }
+#fTotal { margin: 8px 0 0; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .qbtn { width: 48px; } }
 
 /* Otomatik yedek */
 .sync { display: grid; gap: 14px; }
@@ -288,7 +277,7 @@ button.badge:hover { filter: brightness(1.12); }
 
 @media (max-width: 900px) {
   .addform { grid-template-columns: 1fr 1fr; }
-  .addform .fld:first-child, .addform .fld-prod { grid-column: 1 / -1; }
+  .addform .fld:first-child, .addform .fld-prod, .addform .fld-status { grid-column: 1 / -1; }
   .addform .btn { grid-column: 1 / -1; justify-content: center; padding: 10px; }
   .board { grid-template-columns: minmax(0, 1fr); }
   .ideas-layout { grid-template-columns: minmax(0, 1fr); }
@@ -369,25 +358,23 @@ html { -webkit-tap-highlight-color: transparent; }
         <button class="btn ghost" type="button" id="cancelFromIdea">Vazgeç</button>
       </div>
       <div class="addform">
-        <div class="fld"><label for="fCust">Müşteri adı</label>
-          <div class="pick-in">
-            <input class="inp" id="fCust" list="dlCust" required maxlength="80" placeholder="ör. Ayşe Kaya">
-            <button class="pick-btn" type="button" data-pick="cust" title="Kayıtlı müşterilerden seç" aria-label="Kayıtlı müşterilerden seç">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.5-5.5 6.5-5.5s5.7 2 6.5 5.5M16 6h6M16 10h6M18 14h4"/></svg>
-            </button>
+        <div class="fld"><label for="fCust">Müşteri</label>
+          <select class="inp" id="fCust"></select>
+          <input class="inp" id="fCustNew" maxlength="80" placeholder="Yeni müşterinin adı" aria-label="Yeni müşterinin adı" hidden>
+        </div>
+        <div class="fld fld-prod"><label for="fProd">Ürün</label>
+          <select class="inp" id="fProd"></select>
+          <input class="inp" id="fProdNew" maxlength="120" placeholder="Yeni ürünün adı" aria-label="Yeni ürünün adı" hidden>
+        </div>
+        <div class="fld"><label for="fQty">Adet</label>
+          <div class="qty">
+            <button class="qbtn" type="button" data-q="-1" aria-label="Bir azalt">−</button>
+            <input class="inp" id="fQty" inputmode="numeric" maxlength="3" value="1">
+            <button class="qbtn" type="button" data-q="1" aria-label="Bir artır">+</button>
           </div>
         </div>
-        <div class="fld fld-prod"><label for="fProd">Ürün adı</label>
-          <div class="pick-in">
-            <input class="inp" id="fProd" list="dlProd" required maxlength="120" placeholder="ör. Kişiye özel anahtarlık ×3">
-            <button class="pick-btn" type="button" data-pick="prod" title="Kayıtlı ürünlerden seç" aria-label="Kayıtlı ürünlerden seç">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>
-            </button>
-          </div>
-        </div>
-        <datalist id="dlCust"></datalist><datalist id="dlProd"></datalist>
-        <div class="fld"><label for="fPrice">Fiyat</label><div class="price-in"><input class="inp" id="fPrice" required inputmode="decimal" placeholder="0,00"><span>₺</span></div></div>
-        <div class="fld"><label for="fStatus">Durum</label>
+        <div class="fld"><label for="fPrice">Birim fiyat</label><div class="price-in"><input class="inp" id="fPrice" required inputmode="decimal" placeholder="0,00"><span>₺</span></div></div>
+        <div class="fld fld-status"><label for="fStatus">Durum</label>
           <select class="inp" id="fStatus">
             <option value="queue" selected>Sıradaki Baskı</option>
             <option value="print">Üretimde (Baskıda)</option>
@@ -399,6 +386,7 @@ html { -webkit-tap-highlight-color: transparent; }
           Sipariş ekle
         </button>
       </div>
+      <p id="fTotal" hidden></p>
       <p class="hint" id="formHint" hidden></p>
     </form>
 
@@ -486,18 +474,6 @@ html { -webkit-tap-highlight-color: transparent; }
     <div class="row" id="modalRow"></div>
   </div>
 </div>
-<div class="modal-back pick-back" id="pickModal" hidden>
-  <div class="modal pick-sheet" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
-    <div class="pick-head">
-      <h2 id="pickTitle">Müşteri seç</h2>
-      <button class="btn ghost" type="button" id="pickClose" aria-label="Kapat">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
-    </div>
-    <input class="inp" id="pickSearch" type="search" autocomplete="off" placeholder="Ara">
-    <div class="pick-list" id="pickList"></div>
-  </div>
-</div>
 <div class="modal-back" id="syncModal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="syncTitle">
     <h2 id="syncTitle">Otomatik yedek</h2>
@@ -571,7 +547,7 @@ html { -webkit-tap-highlight-color: transparent; }
     if (!Array.isArray(d.products)) {
       d.products = [];
       for (const o of [...d.orders].sort((a, b) => b.createdAt - a.createdAt)) if (o.product && !d.products.some((p) => norm(p.name) === norm(o.product)))
-        d.products.push({ id: uid(), name: o.product, price: Number.isFinite(Number(o.price)) ? Number(o.price) : null, material: "", note: "", createdAt: o.createdAt || Date.now(), ...(o.sample ? { sample: true } : {}) });
+        d.products.push({ id: uid(), name: o.product, price: Number.isFinite(Number(o.unit ?? o.price)) ? Number(o.unit ?? o.price) : null, material: "", note: "", createdAt: o.createdAt || Date.now(), ...(o.sample ? { sample: true } : {}) });
     }
     return d;
   }
@@ -669,9 +645,10 @@ html { -webkit-tap-highlight-color: transparent; }
           <div class="fld"><label for="e-c-${o.id}">Müşteri adı</label><input class="inp" id="e-c-${o.id}" name="c" required maxlength="80" value="${esc(o.customer)}"></div>
           <div class="fld"><label for="e-p-${o.id}">Ürün adı</label><input class="inp" id="e-p-${o.id}" name="p" required maxlength="120" value="${esc(o.product)}"></div>
           <div class="two">
-            <div class="fld"><label for="e-f-${o.id}">Fiyat (₺)</label><input class="inp" id="e-f-${o.id}" name="f" required inputmode="decimal" value="${priceText(o.price)}"></div>
-            <div class="fld"><label for="e-s-${o.id}">Durum</label><select class="inp" id="e-s-${o.id}" name="s">${ORDER.map((s) => `<option value="${s}" ${s === o.status ? "selected" : ""}>${STATUS[s].label}</option>`).join("")}</select></div>
+            <div class="fld"><label for="e-q-${o.id}">Adet</label><input class="inp" id="e-q-${o.id}" name="q" required inputmode="numeric" maxlength="3" value="${o.qty || 1}"></div>
+            <div class="fld"><label for="e-f-${o.id}">Birim fiyat (₺)</label><input class="inp" id="e-f-${o.id}" name="f" required inputmode="decimal" value="${priceText(o.unit ?? o.price)}"></div>
           </div>
+          <div class="fld"><label for="e-s-${o.id}">Durum</label><select class="inp" id="e-s-${o.id}" name="s">${ORDER.map((s) => `<option value="${s}" ${s === o.status ? "selected" : ""}>${STATUS[s].label}</option>`).join("")}</select></div>
           <p class="hint warn" data-err hidden></p>
           <div class="editacts"><button class="btn" type="button" data-act="cancel">Vazgeç</button><button class="btn primary" type="submit">Kaydet</button></div>
         </form></article>`;
@@ -679,13 +656,13 @@ html { -webkit-tap-highlight-color: transparent; }
     const conf = state.confirming === o.id ? `<div class="confirm"><span>Bu sipariş silinsin mi?</span><button class="btn" type="button" data-act="nodel">Vazgeç</button><button class="btn danger solid" type="button" data-act="del">Sil</button></div>` : "";
     return `<article class="card" data-s="${o.status}" data-id="${o.id}" draggable="true">
       <div class="row1">
-        <div style="min-width:0"><div class="prod">${esc(o.product)}</div></div>
+        <div style="min-width:0"><div class="prod">${esc(o.product)}${(o.qty || 1) > 1 ? ` <span class="qtychip">×${o.qty}</span>` : ""}</div></div>
         <button class="badge" type="button" data-s="${o.status}" data-act="next" title="Tıkla: ${st.nextLabel}">${st.label}</button>
       </div>
       <div class="cust"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>${esc(o.customer)}${o.sample ? ' <span class="sample">örnek</span>' : ""}</div>
       <div class="move">${ORDER.filter((s) => s !== o.status).map((s) => `<button class="mv" type="button" data-act="to" data-to="${s}"><span class="dot" style="background:var(--${s});${s === "done" ? "box-shadow:0 0 0 1px var(--done-line)" : ""}"></span>${s === "queue" ? "Sıraya al" : s === "print" ? "Baskıya al" : "Bitti"}</button>`).join("")}</div>
       <div class="row3">
-        <div><div class="price">${money.format(o.price)}</div><div class="date">${dateFmt.format(o.createdAt)}</div></div>
+        <div><div class="price">${money.format(o.price)}</div><div class="date">${(o.qty || 1) > 1 ? `${o.qty} × ${money.format(o.unit ?? o.price / o.qty)} · ` : ""}${dateFmt.format(o.createdAt)}</div></div>
         <div class="acts">
           <button class="btn ghost" type="button" data-act="edit" title="Düzenle" aria-label="Düzenle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>
           <button class="btn ghost danger" type="button" data-act="askdel" title="Sil" aria-label="Sil"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
@@ -744,18 +721,18 @@ html { -webkit-tap-highlight-color: transparent; }
     const form = e.target.closest("form[data-edit]"); if (!form) return;
     e.preventDefault();
     const o = state.data.orders.find((x) => x.id === form.dataset.edit); if (!o) return;
-    const price = parsePrice(form.f.value);
+    const unit = parsePrice(form.f.value);
+    const qty = Math.min(999, Math.max(1, parseInt(String(form.q.value).replace(/\D/g, ""), 10) || 1));
     const err = form.querySelector("[data-err]");
     if (!form.c.value.trim() || !form.p.value.trim()) { err.textContent = "Müşteri ve ürün adı boş olamaz."; err.hidden = false; return; }
-    if (Number.isNaN(price)) { err.textContent = "Fiyatı sayı olarak yaz, ör. 250 ya da 1.250,50."; err.hidden = false; return; }
-    Object.assign(o, { customer: form.c.value.trim(), product: form.p.value.trim(), price, status: form.s.value });
-    const made = ensureEntities(o.customer, o.product, price);
+    if (Number.isNaN(unit)) { err.textContent = "Birim fiyatı sayı olarak yaz, ör. 250 ya da 1.250,50."; err.hidden = false; return; }
+    Object.assign(o, { customer: form.c.value.trim(), product: form.p.value.trim(), qty, unit, price: Math.round(unit * qty * 100) / 100, status: form.s.value });
+    const made = ensureEntities(o.customer, o.product, unit);
     state.editing = null; save(); renderOrders();
     toast("Değişiklikler kaydedildi" + (made.length ? ` · yeni ${made.join(" ve ")} kaydı açıldı` : ""));
   });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    if (!$("pickModal").hidden) { closePicker(); return; }
     if (!$("syncModal").hidden) { closeSync(); return; }
     if (!$("modal").hidden) { closeModal(); return; }
     if (state.editing || state.confirming) { state.editing = state.confirming = null; renderBoard(); }
@@ -793,36 +770,93 @@ html { -webkit-tap-highlight-color: transparent; }
     $("fromIdea").hidden = !idea;
     $("fromIdeaTitle").textContent = idea ? idea.title : "";
   }
-  $("cancelFromIdea").onclick = () => { setFromIdea(null); $("fProd").value = ""; };
+  $("cancelFromIdea").onclick = () => { setFromIdea(null); setProd(""); };
   $("addForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const hint = $("formHint");
-    const customer = $("fCust").value.trim(), product = $("fProd").value.trim(), price = parsePrice($("fPrice").value);
-    if (!customer || !product) { hint.textContent = "Müşteri ve ürün adını yaz."; hint.className = "hint warn"; hint.hidden = false; return; }
-    if (Number.isNaN(price)) { hint.textContent = "Fiyatı sayı olarak yaz, ör. 250 ya da 1.250,50."; hint.className = "hint warn"; hint.hidden = false; $("fPrice").focus(); return; }
+    const customer = custValue(), product = prodValue(), unit = parsePrice($("fPrice").value), qty = readQty();
+    if (!customer || !product) {
+      hint.textContent = !customer ? "Müşteriyi seç ya da “Yeni müşteri” ile adını yaz." : "Ürünü seç ya da “Yeni ürün” ile adını yaz.";
+      hint.className = "hint warn"; hint.hidden = false; return;
+    }
+    if (Number.isNaN(unit)) { hint.textContent = "Birim fiyatı sayı olarak yaz, ör. 250 ya da 1.250,50."; hint.className = "hint warn"; hint.hidden = false; $("fPrice").focus(); return; }
     const wasSample = dropSamples();
     const status = $("fStatus").value;
-    state.data.orders.push({ id: uid(), customer, product, price, status, createdAt: Date.now() });
-    const made = ensureEntities(customer, product, price);
+    const price = Math.round(unit * qty * 100) / 100;
+    state.data.orders.push({ id: uid(), customer, product, price, qty, unit, status, createdAt: Date.now() });
+    const made = ensureEntities(customer, product, unit);
     if (state.fromIdea) {
       const idea = state.data.ideas.find((i) => i.id === state.fromIdea);
       if (idea) idea.convertedAt = Date.now();
       setFromIdea(null);
     }
     save();
-    $("addForm").reset(); $("fStatus").value = "queue"; hint.hidden = true; priceAuto = false;
+    $("addForm").reset(); $("fStatus").value = "queue"; $("fQty").value = 1; hint.hidden = true; priceAuto = false;
     if (uiPrefs.filter !== "all" && uiPrefs.filter !== status) uiPrefs.filter = "all";
-    renderOrders(); renderIdeas(); $("fCust").focus();
+    renderOrders(); renderIdeas();
+    setCust(""); setProd(""); updateTotal();
     toast((wasSample ? "Sipariş eklendi, örnekler kaldırıldı" : "Sipariş eklendi") + (made.length ? ` · yeni ${made.join(" ve ")} kaydı açıldı` : ""));
   });
 
-  /* Ürün seçilince fiyat kendiliğinden dolar (elle yazılan fiyat ezilmez) */
+  /* Müşteri ve ürün kayıtlılardan seçilir; listede yoksa "＋ Yeni…" ile adı yazılır.
+     Ürün seçilince birim fiyat kendiliğinden dolar (elle yazılan fiyat ezilmez). */
   let priceAuto = false;
-  $("fProd").addEventListener("input", () => {
-    const p = findProd($("fProd").value);
+  const NEW = "__yeni__";
+  function fillSelect(sel, list, placeholder, newLabel, labelOf) {
+    const cur = sel.value;
+    sel.innerHTML = `<option value="">${placeholder}</option>`
+      + list.map((x) => `<option value="${esc(x.name)}">${esc(labelOf(x))}</option>`).join("")
+      + `<option value="${NEW}">${newLabel}</option>`;
+    sel.value = [...sel.options].some((o) => o.value === cur) ? cur : "";
+  }
+  function fillFormSelects() {
+    const cs = statsFor("customer"), ps = statsFor("product");
+    const st = (m, n) => m.get(key(n)) || EMPTY_STATS;
+    const custs = [...state.data.customers].sort((a, b) => (st(cs, b.name).last - st(cs, a.name).last) || a.name.localeCompare(b.name, "tr"));
+    const prods = [...state.data.products].sort((a, b) => (st(ps, b.name).count - st(ps, a.name).count) || a.name.localeCompare(b.name, "tr"));
+    fillSelect($("fCust"), custs, custs.length ? "Müşteri seç" : "Kayıtlı müşteri yok", "＋ Yeni müşteri…", (c) => c.name);
+    fillSelect($("fProd"), prods, prods.length ? "Ürün seç" : "Kayıtlı ürün yok", "＋ Yeni ürün…", (p) => (p.price != null ? `${p.name} · ${money.format(p.price)}` : p.name));
+    syncNewInputs();
+  }
+  function syncNewInputs() {
+    $("fCustNew").hidden = $("fCust").value !== NEW;
+    $("fProdNew").hidden = $("fProd").value !== NEW;
+  }
+  const custValue = () => ($("fCust").value === NEW ? $("fCustNew").value : $("fCust").value).trim();
+  const prodValue = () => ($("fProd").value === NEW ? $("fProdNew").value : $("fProd").value).trim();
+  function setPick(sel, input, found, name) {
+    if (found) { sel.value = found.name; input.value = ""; }
+    else if (name) { sel.value = NEW; input.value = name; }
+    else { sel.value = ""; input.value = ""; }
+    syncNewInputs();
+  }
+  function setCust(name) { setPick($("fCust"), $("fCustNew"), name ? findCust(name) : null, name); }
+  function setProd(name) { setPick($("fProd"), $("fProdNew"), name ? findProd(name) : null, name); applyProductPrice(); }
+  function applyProductPrice() {
+    const v = $("fProd").value;
+    const p = v && v !== NEW ? findProd(v) : null;
     if (p && p.price != null && (!$("fPrice").value.trim() || priceAuto)) { $("fPrice").value = priceText(p.price); priceAuto = true; }
+    updateTotal();
+  }
+  function readQty() {
+    const n = parseInt(String($("fQty").value).replace(/\D/g, ""), 10);
+    return Number.isFinite(n) && n > 0 ? Math.min(n, 999) : 1;
+  }
+  function updateTotal() {
+    const q = readQty(), u = parsePrice($("fPrice").value), t = $("fTotal");
+    if (q > 1 && !Number.isNaN(u)) { t.textContent = `Toplam: ${q} × ${money.format(u)} = ${money.format(Math.round(u * q * 100) / 100)}`; t.hidden = false; }
+    else t.hidden = true;
+  }
+  $("fCust").addEventListener("change", () => { syncNewInputs(); $("formHint").hidden = true; if ($("fCust").value === NEW) $("fCustNew").focus(); });
+  $("fProd").addEventListener("change", () => { syncNewInputs(); $("formHint").hidden = true; if ($("fProd").value === NEW) $("fProdNew").focus(); else applyProductPrice(); });
+  $("fPrice").addEventListener("input", () => { priceAuto = false; updateTotal(); });
+  $("fQty").addEventListener("input", updateTotal);
+  $("fQty").addEventListener("blur", () => { $("fQty").value = readQty(); updateTotal(); });
+  $("addForm").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-q]"); if (!b) return;
+    $("fQty").value = Math.max(1, Math.min(999, readQty() + Number(b.dataset.q)));
+    updateTotal();
   });
-  $("fPrice").addEventListener("input", () => { priceAuto = false; });
 
   /* ---------- Müşteriler ve ürünler: ortak ---------- */
   const shortDate = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short" });
@@ -858,18 +892,15 @@ html { -webkit-tap-highlight-color: transparent; }
     for (const o of state.data.orders) if (key(o[field]) === key(oldName)) { o[field] = newName; n++; }
     return n;
   }
-  function renderLists() {
-    $("dlCust").innerHTML = state.data.customers.map((c) => `<option value="${esc(c.name)}"></option>`).join("");
-    $("dlProd").innerHTML = state.data.products.map((p) => `<option value="${esc(p.name)}">${p.price != null ? esc(money.format(p.price)) : ""}</option>`).join("");
-  }
+  function renderLists() { fillFormSelects(); }
   function startOrder({ customer, product, price }) {
     setTab("orders");
-    if (customer != null) $("fCust").value = customer;
+    if (customer != null) setCust(customer);
     if (product != null) {
-      $("fProd").value = product;
       if (price != null) { $("fPrice").value = priceText(price); priceAuto = true; }
+      setProd(product);
     }
-    const target = !$("fCust").value ? $("fCust") : !$("fProd").value ? $("fProd") : $("fPrice");
+    const target = !custValue() ? $("fCust") : !prodValue() ? $("fProd") : $("fPrice");
     target.focus();
     $("addForm").scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -1109,7 +1140,7 @@ html { -webkit-tap-highlight-color: transparent; }
         state.confirmingIdea = null; save(); renderIdeas(); toast("Fikir silindi"); break;
       case "convert":
         setTab("orders");
-        $("fProd").value = idea.title.replace(/^Örnek:\s*/, "");
+        setProd(idea.title.replace(/^Örnek:\s*/, ""));
         setFromIdea(id);
         $("fCust").focus();
         $("addForm").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1189,6 +1220,8 @@ html { -webkit-tap-highlight-color: transparent; }
     const orders = d.orders.filter((o) => o && o.product != null).map((o) => ({
       id: String(o.id || uid()), customer: String(o.customer || ""), product: String(o.product),
       price: Number.isFinite(Number(o.price)) ? Number(o.price) : 0,
+      qty: Math.min(999, Math.max(1, parseInt(o.qty, 10) || 1)),
+      ...(Number.isFinite(Number(o.unit)) && o.unit !== null && o.unit !== "" ? { unit: Number(o.unit) } : {}),
       status: ORDER.includes(o.status) ? o.status : "queue",
       createdAt: Number(o.createdAt) || Date.now(), ...(o.sample ? { sample: true } : {}),
     }));
@@ -1238,67 +1271,6 @@ html { -webkit-tap-highlight-color: transparent; }
     r.onload = () => { $("modalArea").value = String(r.result); $("modalErr").hidden = true; toast(`“${f.name}” okundu, yüklemek için onayla`); };
     r.onerror = () => { $("modalErr").textContent = "Dosya okunamadı."; $("modalErr").hidden = false; };
     r.readAsText(f); e.target.value = "";
-  });
-
-  /* ---------- Sipariş formunda kayıtlı müşteri/ürün seçimi ---------- */
-  let pickKind = null;
-  function openPicker(kind) {
-    pickKind = kind;
-    const isC = kind === "cust";
-    $("pickTitle").textContent = isC ? "Müşteri seç" : "Ürün seç";
-    $("pickSearch").value = "";
-    $("pickSearch").placeholder = isC ? "Ad ya da telefonla ara" : "Ürün ya da malzemeyle ara";
-    $("pickModal").hidden = false;
-    renderPicker();
-    $("pickList").scrollTop = 0;
-    if (matchMedia("(pointer: fine)").matches) $("pickSearch").focus(); /* telefonda klavye listeyi kapatmasın */
-  }
-  function closePicker() { $("pickModal").hidden = true; pickKind = null; }
-  function renderPicker() {
-    if (!pickKind) return;
-    const isC = pickKind === "cust";
-    const raw = $("pickSearch").value.trim();
-    const q = norm(raw);
-    const st = statsFor(isC ? "customer" : "product");
-    let items = (isC ? state.data.customers : state.data.products).map((x) => ({ x, s: st.get(key(x.name)) || EMPTY_STATS }));
-    const total = items.length;
-    if (q) items = items.filter(({ x }) => norm(x.name + " " + (isC ? x.phone : x.material)).includes(q));
-    items.sort((a, b) => (isC ? b.s.last - a.s.last : b.s.count - a.s.count) || a.x.name.localeCompare(b.x.name, "tr"));
-    const exact = raw && items.some(({ x }) => key(x.name) === key(raw));
-    const word = isC ? "müşteri" : "ürün";
-    let html = items.map(({ x, s }) => {
-      const sub = [isC ? x.phone : x.material, s.count ? `${s.count} sipariş` : ""].filter(Boolean).join(" · ");
-      return `<button class="pick-item" type="button" data-id="${x.id}">
-        ${isC ? `<span class="avatar" aria-hidden="true">${esc(initials(x.name))}</span>` : `<span class="avatar sq" aria-hidden="true">${ICON_LAYERS}</span>`}
-        <span class="pi-main"><b>${esc(x.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>
-        ${!isC && x.price != null ? `<span class="pi-price">${money.format(x.price)}</span>` : ""}
-      </button>`;
-    }).join("");
-    if (raw && !exact) html += `<button class="pick-item new" type="button" data-new="1"><span class="avatar" aria-hidden="true">+</span>
-      <span class="pi-main"><b>“${esc(raw)}”</b><small>Yeni ${word} olarak yaz</small></span></button>`;
-    if (!total && !raw) html = `<p class="empty">Henüz kayıtlı ${word} yok. ${isC ? "Müşteriler" : "Ürünler"} sekmesinden ekleyebilir ya da adı forma yazabilirsin; ilk siparişte kendiliğinden kaydedilir.</p>`;
-    $("pickList").innerHTML = html;
-  }
-  $("addForm").addEventListener("click", (e) => { const b = e.target.closest("[data-pick]"); if (b) openPicker(b.dataset.pick); });
-  $("pickSearch").addEventListener("input", renderPicker);
-  $("pickSearch").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("pickList").querySelector(".pick-item")?.click(); } });
-  $("pickClose").onclick = closePicker;
-  $("pickModal").addEventListener("click", (e) => { if (e.target === $("pickModal")) closePicker(); });
-  $("pickList").addEventListener("click", (e) => {
-    const b = e.target.closest(".pick-item"); if (!b || !pickKind) return;
-    const isC = pickKind === "cust";
-    const field = isC ? $("fCust") : $("fProd");
-    if (b.dataset.new) {
-      field.value = $("pickSearch").value.trim();
-      closePicker();
-      if (!isC && !$("fPrice").value.trim()) $("fPrice").focus();
-      return;
-    }
-    const x = (isC ? state.data.customers : state.data.products).find((i) => i.id === b.dataset.id); if (!x) return;
-    field.value = x.name;
-    if (!isC && x.price != null) { $("fPrice").value = priceText(x.price); priceAuto = true; }
-    $("formHint").hidden = true;
-    closePicker();
   });
 
   /* ---------- Otomatik yedek ----------
