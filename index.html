@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atölye Defteri</title>
+<meta name="description" content="3D baskı siparişleri, müşteriler, ürünler ve fikirler için kişisel atölye defteri.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#eef1f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Atölye">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Düzen: milimetrik kâğıt zemin üstünde üç sütunlu baskı panosu + yan sekmede fikir defteri */
+:root {
+  --bg: #eef1f5;
+  --grid: rgba(37, 99, 235, .07);
+  --paper: #ffffff;
+  --ink: #15181e;
+  --muted: #5d6573;
+  --line: #d7dce5;
+  --field: #f7f8fb;
+  --accent: #2563eb;
+  --queue: #2563eb;  --queue-soft: #e8efff;
+  --print: #dc2626;  --print-soft: #fdecec;
+  --done: #18181b;   --done-soft: #ececee;  --done-line: #18181b;
+  --idea: #b7791f;   --idea-soft: #fbf3e2;
+  --danger: #dc2626;
+  --shadow: 0 1px 2px rgba(20, 30, 60, .06), 0 4px 14px rgba(20, 30, 60, .05);
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111318; --grid: rgba(143, 170, 230, .06); --paper: #1a1d24; --ink: #e9ecf2; --muted: #9aa3b2;
+  --line: #2c313c; --field: #14171d; --accent: #6b9bff;
+  --queue: #4f86ff; --queue-soft: rgba(79, 134, 255, .14);
+  --print: #f05252; --print-soft: rgba(240, 82, 82, .14);
+  --done: #18181b; --done-soft: rgba(255, 255, 255, .06); --done-line: #71717a;
+  --idea: #e0a944; --idea-soft: rgba(224, 169, 68, .12); --danger: #f05252;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3); color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #111318; --grid: rgba(143, 170, 230, .06); --paper: #1a1d24; --ink: #e9ecf2; --muted: #9aa3b2;
+  --line: #2c313c; --field: #14171d; --accent: #6b9bff;
+  --queue: #4f86ff; --queue-soft: rgba(79, 134, 255, .14);
+  --print: #f05252; --print-soft: rgba(240, 82, 82, .14);
+  --done: #18181b; --done-soft: rgba(255, 255, 255, .06); --done-line: #71717a;
+  --idea: #e0a944; --idea-soft: rgba(224, 169, 68, .12); --danger: #f05252;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3); color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 22px 22px;
+  color: var(--ink);
+  font: 15px/1.5 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 48px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 18px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Üst bar */
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand svg { flex: none; }
+.brand h1 { font: 700 1.6rem/1.1 var(--f-display); margin: 0; letter-spacing: -.01em; }
+.brand p { margin: 2px 0 0; color: var(--muted); font-size: .85rem; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn {
+  border: 1px solid var(--line); background: var(--paper); border-radius: 8px;
+  padding: 7px 12px; font-size: .85rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); padding: 5px 8px; }
+.btn.ghost:hover { color: var(--ink); background: var(--field); }
+.btn.danger { color: var(--danger); }
+.btn.danger.solid { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+/* Sekmeler */
+/* Alt çizgiler gölgeyle çizilir: taşma olmaz, telefonda çubuk yalnızca yana kayar */
+.tabs {
+  display: flex; gap: 4px; box-shadow: inset 0 -1px 0 var(--line);
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  border: 0; background: none; padding: 10px 14px; font-weight: 700; color: var(--muted);
+  box-shadow: inset 0 -2px 0 transparent; display: flex; align-items: center; gap: 8px;
+}
+.tab[aria-selected="true"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+.count { font: 600 .72rem/1 var(--f-mono); background: var(--field); border: 1px solid var(--line); border-radius: 99px; padding: 3px 7px; }
+
+/* Özet */
+.summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.stat { background: var(--paper); padding: 12px 16px; min-width: 0; }
+.stat .k { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.stat .v { font: 600 1.3rem/1.3 var(--f-mono); font-variant-numeric: tabular-nums; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat .s { font-size: .78rem; color: var(--muted); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+/* Form */
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); }
+.addform { display: grid; grid-template-columns: 1.2fr 1.4fr .8fr 1fr auto; gap: 10px; align-items: end; }
+.fld { display: grid; gap: 4px; min-width: 0; }
+.fld label { font-size: .74rem; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
+.inp { width: 100%; border: 1px solid var(--line); background: var(--field); border-radius: 8px; padding: 9px 10px; min-width: 0; }
+.inp:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+.price-in { position: relative; }
+.price-in .inp { padding-right: 26px; font-family: var(--f-mono); }
+.price-in span { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: .85rem; pointer-events: none; }
+.hint { font-size: .8rem; color: var(--muted); margin: 8px 0 0; }
+.hint.warn { color: var(--danger); }
+.fromidea { display: flex; align-items: center; gap: 8px; font-size: .82rem; background: var(--idea-soft); color: var(--ink); border-radius: 8px; padding: 6px 10px; margin-bottom: 10px; }
+.fromidea b { color: var(--idea); }
+
+/* Filtreler */
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--paper); border-radius: 99px; padding: 6px 12px; font-size: .84rem; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.search { max-width: 240px; }
+
+/* Pano */
+.board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.board.single { grid-template-columns: minmax(0, 1fr); }
+.board.single .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.col { min-width: 0; border-radius: 12px; padding: 10px; background: color-mix(in srgb, var(--paper) 55%, transparent); border: 1px dashed var(--line); transition: background .15s, border-color .15s; }
+.col.over { border-style: solid; }
+.col[data-s="queue"].over { background: var(--queue-soft); border-color: var(--queue); }
+.col[data-s="print"].over { background: var(--print-soft); border-color: var(--print); }
+.col[data-s="done"].over { background: var(--done-soft); border-color: var(--done-line); }
+.colhead { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 10px; }
+.colhead h2 { font: 700 1rem/1.2 var(--f-display); margin: 0; display: flex; align-items: center; gap: 8px; }
+.colhead .sum { font: 500 .8rem var(--f-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.list { display: flex; flex-direction: column; gap: 10px; min-height: 60px; }
+.empty { color: var(--muted); font-size: .85rem; text-align: center; padding: 18px 8px; border-radius: 8px; }
+
+/* Kart */
+.card {
+  background: var(--paper); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 12px 10px;
+  box-shadow: var(--shadow); display: grid; gap: 8px; min-width: 0; position: relative;
+}
+.card[data-s="queue"] { border-color: color-mix(in srgb, var(--queue) 55%, var(--line)); }
+.card[data-s="print"] { border-color: color-mix(in srgb, var(--print) 60%, var(--line)); }
+.card[data-s="done"]  { border-color: var(--done-line); }
+.card[draggable="true"] { cursor: grab; }
+.card.dragging { opacity: .45; }
+.card .row1 { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.card .prod { font-weight: 700; font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+.card .cust { color: var(--muted); font-size: .86rem; display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.card .row3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px dashed var(--line); padding-top: 8px; }
+.card .price { font: 600 1.05rem var(--f-mono); font-variant-numeric: tabular-nums; }
+.card .date { font-size: .74rem; color: var(--muted); }
+.card .acts { display: flex; gap: 2px; }
+.card[data-s="done"] .prod { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent); }
+.sample { font: 600 .66rem/1 var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; }
+
+.badge {
+  flex: none; border: 0; border-radius: 99px; padding: 5px 11px 5px 9px; font-size: .76rem; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 6px; color: #fff; white-space: nowrap;
+}
+.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.85); }
+.badge[data-s="queue"] { background: var(--queue); }
+.badge[data-s="print"] { background: var(--print); }
+.badge[data-s="print"]::before { animation: pulse 1.4s ease-in-out infinite; }
+.badge[data-s="done"]  { background: var(--done); box-shadow: inset 0 0 0 1px var(--done-line); }
+button.badge:hover { filter: brightness(1.12); }
+@keyframes pulse { 50% { opacity: .25; } }
+
+.move { display: flex; gap: 6px; flex-wrap: wrap; }
+.mv { border: 1px solid var(--line); background: var(--field); border-radius: 7px; padding: 4px 9px; font-size: .76rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.mv:hover { border-color: var(--ink); }
+
+.confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: var(--print-soft); border-radius: 8px; padding: 8px; font-size: .84rem; }
+.confirm span { flex: 1 1 120px; font-weight: 600; }
+
+.editgrid { display: grid; gap: 8px; }
+.editgrid .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.editacts { display: flex; justify-content: flex-end; gap: 6px; }
+
+/* Fikirler */
+.ideas-layout { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.ideaform { display: grid; gap: 10px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.ideaform textarea { min-height: 130px; resize: vertical; line-height: 1.5; }
+.ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; align-items: start; }
+.idea {
+  background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 8px; min-width: 0;
+  box-shadow: var(--shadow);
+  background-image: repeating-linear-gradient(transparent 0 25px, color-mix(in srgb, var(--idea) 14%, transparent) 25px 26px);
+  background-position: 0 40px; background-repeat: no-repeat; background-size: 100% calc(100% - 52px);
+}
+.idea h3 { font: 700 1.02rem/1.3 var(--f-display); margin: 0; overflow-wrap: anywhere; }
+.idea .body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; line-height: 26px; color: var(--ink); }
+.idea .meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-top: 1px dashed var(--line); padding-top: 8px; }
+.idea .date { font-size: .74rem; color: var(--muted); }
+.conv { font-size: .72rem; font-weight: 700; color: var(--idea); background: var(--idea-soft); border-radius: 99px; padding: 3px 8px; }
+
+.notice { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; background: var(--paper); border: 1px dashed var(--accent); border-radius: 10px; padding: 9px 12px; font-size: .86rem; }
+
+/* Müşteriler ve ürünler */
+.tab { white-space: nowrap; flex: none; }
+.sortbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.sortbar .inp { flex: 1 1 180px; width: auto; }
+.sortbar select.inp { flex: 0 1 200px; }
+.ents { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; align-items: start; }
+.ent { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 10px; box-shadow: var(--shadow); min-width: 0; }
+.ent-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.avatar { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 700 .88rem var(--f-display); background: var(--queue-soft); color: var(--queue); }
+.avatar.sq { border-radius: 10px; background: var(--idea-soft); color: var(--idea); }
+.ent h3 { font: 700 1rem/1.3 var(--f-display); margin: 0; overflow-wrap: anywhere; }
+.ent .sub { font-size: .82rem; color: var(--muted); overflow-wrap: anywhere; }
+.kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.kv div { background: var(--field); padding: 6px 8px; min-width: 0; }
+.kv span { font-size: .66rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+.kv b { display: block; font: 600 .9rem var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ent .note { font-size: .86rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.mini { font-size: .72rem; font-weight: 700; border-radius: 99px; padding: 3px 8px; }
+.mini.q { background: var(--queue-soft); color: var(--queue); }
+.mini.p { background: var(--print-soft); color: var(--print); }
+.ent-acts { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; border-top: 1px dashed var(--line); padding-top: 8px; }
+.ent-acts > span { display: flex; gap: 6px; flex-wrap: wrap; }
+.ent-acts > span.ic { gap: 2px; }
+
+/* Yedek penceresi */
+.modal-back { position: fixed; inset: 0; background: rgba(10, 14, 22, .5); display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); z-index: 50; }
+.modal { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; width: min(620px, 100%); max-height: 100%; overflow: auto; padding: 18px; display: grid; gap: 12px; }
+.modal h2 { font: 700 1.2rem var(--f-display); margin: 0; }
+.modal p { margin: 0; color: var(--muted); font-size: .88rem; }
+.modal textarea { width: 100%; min-height: 200px; font: 500 .78rem/1.45 var(--f-mono); }
+.modal .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 9px 16px; border-radius: 99px; font-size: .86rem; font-weight: 600; z-index: 60; box-shadow: 0 6px 20px rgba(0,0,0,.2); max-width: calc(100% - 32px); }
+
+@media (max-width: 900px) {
+  .addform { grid-template-columns: 1fr 1fr; }
+  .addform .fld-prod { grid-column: 1 / -1; order: -1; }
+  .addform .btn { grid-column: 1 / -1; justify-content: center; padding: 10px; }
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .ideas-layout { grid-template-columns: minmax(0, 1fr); }
+  .ideaform { position: static; }
+}
+@media (max-width: 560px) {
+  .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .search { max-width: none; flex: 1 1 100%; }
+  .brand h1 { font-size: 1.35rem; }
+  .tools .lbl { display: none; }
+}
+/* Telefonda 16px altı alanlara dokununca iOS sayfayı yakınlaştırır */
+@media (max-width: 760px) { .inp { font-size: 16px; } }
+html { -webkit-tap-highlight-color: transparent; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+        <rect x="1" y="1" width="38" height="38" rx="10" fill="var(--ink)"/>
+        <rect x="9" y="27" width="22" height="3" rx="1" fill="var(--paper)"/>
+        <rect x="11" y="23" width="18" height="3" rx="1" fill="var(--paper)" opacity=".8"/>
+        <rect x="13" y="19" width="14" height="3" rx="1" fill="var(--paper)" opacity=".6"/>
+        <path d="M17 8h6l-1 4h-4z" fill="var(--print)"/>
+        <rect x="19.3" y="12" width="1.4" height="5" fill="var(--print)"/>
+      </svg>
+      <div>
+        <h1>Atölye Defteri</h1>
+        <p>Siparişler, baskı sırası ve fikirler tek yerde</p>
+      </div>
+    </div>
+    <div class="tools">
+      <button class="btn" id="btnBackup" type="button" title="Tüm verileri JSON olarak al">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg>
+        <span class="lbl">Yedekle</span>
+      </button>
+      <button class="btn" id="btnRestore" type="button" title="JSON yedeğinden geri yükle">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21V9m0 0l-4 4m4-4l4 4M4 7V4h16v3"/></svg>
+        <span class="lbl">Yedekten yükle</span>
+      </button>
+    </div>
+  </header>
+
+  <div id="storageWarn" class="notice" hidden>
+    <span>Bu tarayıcı yerel kaydı engelliyor; eklediklerin sayfa kapanınca kaybolabilir. Düzenli yedek al.</span>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-orders" aria-selected="true" type="button">Siparişler <span class="count" id="cntOrders">0</span></button>
+    <button class="tab" role="tab" id="tab-customers" aria-selected="false" type="button">Müşteriler <span class="count" id="cntCustomers">0</span></button>
+    <button class="tab" role="tab" id="tab-products" aria-selected="false" type="button">Ürünler <span class="count" id="cntProducts">0</span></button>
+    <button class="tab" role="tab" id="tab-ideas" aria-selected="false" type="button">Aklımdaki Fikirler <span class="count" id="cntIdeas">0</span></button>
+  </nav>
+
+  <!-- SİPARİŞLER -->
+  <section id="view-orders" class="wrap" style="gap:16px">
+    <div id="sampleNotice" class="notice" hidden>
+      <span>Şu an <b>örnek kayıtlar</b> görüyorsun. İlk kendi siparişini ekleyince ya da temizleyince kaybolurlar.</span>
+      <button class="btn" type="button" id="btnClearSamples">Örnekleri temizle</button>
+    </div>
+
+    <div class="summary" id="summary"></div>
+
+    <form class="panel" id="addForm" autocomplete="off">
+      <div class="fromidea" id="fromIdea" hidden>
+        <span>Fikirden sipariş: <b id="fromIdeaTitle"></b></span>
+        <button class="btn ghost" type="button" id="cancelFromIdea">Vazgeç</button>
+      </div>
+      <div class="addform">
+        <div class="fld"><label for="fCust">Müşteri adı</label><input class="inp" id="fCust" list="dlCust" required maxlength="80" placeholder="ör. Ayşe Kaya"></div>
+        <div class="fld fld-prod"><label for="fProd">Ürün adı</label><input class="inp" id="fProd" list="dlProd" required maxlength="120" placeholder="ör. Kişiye özel anahtarlık ×3"></div>
+        <datalist id="dlCust"></datalist><datalist id="dlProd"></datalist>
+        <div class="fld"><label for="fPrice">Fiyat</label><div class="price-in"><input class="inp" id="fPrice" required inputmode="decimal" placeholder="0,00"><span>₺</span></div></div>
+        <div class="fld"><label for="fStatus">Durum</label>
+          <select class="inp" id="fStatus">
+            <option value="queue" selected>Sıradaki Baskı</option>
+            <option value="print">Üretimde (Baskıda)</option>
+            <option value="done">Bitti</option>
+          </select>
+        </div>
+        <button class="btn primary" type="submit">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Sipariş ekle
+        </button>
+      </div>
+      <p class="hint" id="formHint" hidden></p>
+    </form>
+
+    <div class="bar">
+      <div class="filters" id="filters"></div>
+      <input class="inp search" id="search" type="search" placeholder="Müşteri ya da ürün ara">
+    </div>
+
+    <div class="board" id="board"></div>
+    <p class="hint" style="margin:0">İpucu: Durum balonuna tıklayınca sipariş bir sonraki aşamaya geçer. Bilgisayarda kartı sürükleyip başka sütuna da bırakabilirsin.</p>
+  </section>
+
+  <!-- FİKİRLER -->
+  <section id="view-ideas" hidden>
+    <div class="ideas-layout">
+      <form class="panel ideaform" id="ideaForm" autocomplete="off">
+        <div class="fld"><label for="iTitle">Fikir başlığı</label><input class="inp" id="iTitle" required maxlength="120" placeholder="ör. Katlanır telefon standı"></div>
+        <div class="fld"><label for="iBody">Notlar</label><textarea class="inp" id="iBody" maxlength="4000" placeholder="Ölçüler, filament, malzeme, referans…"></textarea></div>
+        <button class="btn primary" type="submit" style="justify-content:center">Fikri kaydet</button>
+      </form>
+      <div>
+        <input class="inp" id="ideaSearch" type="search" placeholder="Fikirlerde ara" style="margin-bottom:12px">
+        <div class="ideas" id="ideas"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MÜŞTERİLER -->
+  <section id="view-customers" hidden>
+    <div class="ideas-layout">
+      <form class="panel ideaform" id="custForm" autocomplete="off">
+        <div class="fld"><label for="cName">Müşteri adı</label><input class="inp" id="cName" required maxlength="80" placeholder="ör. Ayşe Kaya"></div>
+        <div class="fld"><label for="cPhone">Telefon / iletişim</label><input class="inp" id="cPhone" maxlength="80" placeholder="ör. 0532 000 00 00 ya da @kullanici"></div>
+        <div class="fld"><label for="cNote">Not</label><textarea class="inp" id="cNote" maxlength="2000" style="min-height:90px" placeholder="Adres, sevdiği renk, kargo tercihi…"></textarea></div>
+        <button class="btn primary" type="submit" style="justify-content:center">Müşteri ekle</button>
+        <p class="hint" style="margin:0">Siparişe yeni bir isim yazınca müşteri burada kendiliğinden açılır.</p>
+      </form>
+      <div>
+        <div class="sortbar">
+          <input class="inp" id="custSearch" type="search" placeholder="Ad, telefon ya da notta ara">
+          <select class="inp" id="custSort" aria-label="Sıralama">
+            <option value="recent">Son siparişe göre</option>
+            <option value="total">Toplam tutara göre</option>
+            <option value="name">Ada göre (A–Z)</option>
+          </select>
+        </div>
+        <div class="ents" id="customers"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ÜRÜNLER -->
+  <section id="view-products" hidden>
+    <div class="ideas-layout">
+      <form class="panel ideaform" id="prodForm" autocomplete="off">
+        <div class="fld"><label for="pName">Ürün adı</label><input class="inp" id="pName" required maxlength="120" placeholder="ör. Kişiye özel anahtarlık"></div>
+        <div class="fld"><label for="pPrice">Satış fiyatı</label><div class="price-in"><input class="inp" id="pPrice" inputmode="decimal" placeholder="0,00"><span>₺</span></div></div>
+        <div class="fld"><label for="pMat">Malzeme / filament</label><input class="inp" id="pMat" maxlength="80" placeholder="ör. PLA mat siyah, 0,2 mm"></div>
+        <div class="fld"><label for="pNote">Not</label><textarea class="inp" id="pNote" maxlength="2000" style="min-height:80px" placeholder="Baskı süresi, gram, dolgu, dosya adı…"></textarea></div>
+        <button class="btn primary" type="submit" style="justify-content:center">Ürün ekle</button>
+        <p class="hint" style="margin:0">Siparişte ürünü seçince fiyatı kendiliğinden dolar.</p>
+      </form>
+      <div>
+        <div class="sortbar">
+          <input class="inp" id="prodSearch" type="search" placeholder="Ürün, malzeme ya da notta ara">
+          <select class="inp" id="prodSort" aria-label="Sıralama">
+            <option value="count">En çok sipariş</option>
+            <option value="total">Ciroya göre</option>
+            <option value="name">Ada göre (A–Z)</option>
+          </select>
+        </div>
+        <div class="ents" id="products"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal-back" id="modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle"></h2>
+    <p id="modalText"></p>
+    <input type="file" id="fileIn" accept=".json,application/json" hidden>
+    <textarea class="inp" id="modalArea" spellcheck="false"></textarea>
+    <p id="modalErr" class="hint warn" hidden></p>
+    <div class="row" id="modalRow"></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+  const KEY = "atolye-defteri-v1";
+  const STATUS = {
+    queue: { label: "Sıradaki Baskı", plural: "Sıradakiler", col: "Sıradaki Baskılar", next: "print", nextLabel: "Üretime al" },
+    print: { label: "Üretimde", plural: "Üretimde", col: "Üretimde (Baskıda)", next: "done", nextLabel: "Bitti olarak işaretle" },
+    done:  { label: "Bitti", plural: "Bitenler", col: "Biten Siparişler", next: "queue", nextLabel: "Sıraya geri al" },
+  };
+  const ORDER = ["queue", "print", "done"];
+  const $ = (id) => document.getElementById(id);
+  const money = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", minimumFractionDigits: 2 });
+  const dateFmt = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const norm = (s) => String(s).toLocaleLowerCase("tr-TR");
+
+  function parsePrice(v) {
+    let s = String(v).trim().replace(/[₺\s]/g, "");
+    if (!s) return NaN;
+    if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+    const n = Number(s);
+    return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : NaN;
+  }
+  const priceText = (n) => String(n).replace(".", ",");
+
+  function sampleData() {
+    const h = 3600e3, now = Date.now();
+    return {
+      orders: [
+        { id: uid(), customer: "Örnek: Mert Demir", product: "Masaüstü kablo düzenleyici ×4", price: 240, status: "queue", createdAt: now - 2 * h, sample: true },
+        { id: uid(), customer: "Örnek: Selin Aydın", product: "İsimli saksı, mat beyaz PLA", price: 385, status: "queue", createdAt: now - 5 * h, sample: true },
+        { id: uid(), customer: "Örnek: Kaan Yıldız", product: "Drone pervane koruyucu seti", price: 520, status: "print", createdAt: now - 26 * h, sample: true },
+        { id: uid(), customer: "Örnek: Elif Şahin", product: "Logo kabartmalı anahtarlık ×25", price: 1250, status: "done", createdAt: now - 72 * h, sample: true },
+      ],
+      customers: [
+        { id: uid(), name: "Örnek: Mert Demir", phone: "0532 000 00 01", note: "Siyah PLA seviyor, kargoyla gönderim.", createdAt: now - 200 * h, sample: true },
+        { id: uid(), name: "Örnek: Selin Aydın", phone: "@selin.ornek", note: "", createdAt: now - 150 * h, sample: true },
+        { id: uid(), name: "Örnek: Kaan Yıldız", phone: "", note: "Drone kulübü, toplu alım yapabilir.", createdAt: now - 120 * h, sample: true },
+        { id: uid(), name: "Örnek: Elif Şahin", phone: "0555 000 00 04", note: "Fatura isteyen firma müşterisi.", createdAt: now - 300 * h, sample: true },
+      ],
+      products: [
+        { id: uid(), name: "Masaüstü kablo düzenleyici ×4", price: 240, material: "PLA, mat siyah", note: "4'lü set yaklaşık 1 sa 50 dk, 38 g.", createdAt: now - 400 * h, sample: true },
+        { id: uid(), name: "İsimli saksı, mat beyaz PLA", price: 385, material: "PLA, mat beyaz", note: "Drenaj delikli, 12 cm.", createdAt: now - 380 * h, sample: true },
+        { id: uid(), name: "Drone pervane koruyucu seti", price: 520, material: "PETG", note: "", createdAt: now - 360 * h, sample: true },
+        { id: uid(), name: "Logo kabartmalı anahtarlık ×25", price: 1250, material: "PLA, iki renk", note: "Renk değişimi 2. katmanda.", createdAt: now - 340 * h, sample: true },
+      ],
+      ideas: [
+        { id: uid(), title: "Örnek: Duvara asılı filament makarası tutucu", body: "4 makara, 0,4 mm nozul.\nPETG, %25 dolgu. Rulmanlı mil (608ZZ) dene.", createdAt: now - 30 * h, sample: true },
+        { id: uid(), title: "Örnek: Kulaklık askısı – masa kenarı", body: "Sıkıştırmalı kelepçe, 15–40 mm masa kalınlığı.", createdAt: now - 90 * h, sample: true },
+      ],
+    };
+  }
+
+  /* Eski kayıtlarda müşteri/ürün listesi yoksa siparişlerden çıkarılır */
+  function deriveLists(d) {
+    if (!Array.isArray(d.customers)) {
+      d.customers = [];
+      for (const o of d.orders) if (o.customer && !d.customers.some((c) => norm(c.name) === norm(o.customer)))
+        d.customers.push({ id: uid(), name: o.customer, phone: "", note: "", createdAt: o.createdAt || Date.now(), ...(o.sample ? { sample: true } : {}) });
+    }
+    if (!Array.isArray(d.products)) {
+      d.products = [];
+      for (const o of [...d.orders].sort((a, b) => b.createdAt - a.createdAt)) if (o.product && !d.products.some((p) => norm(p.name) === norm(o.product)))
+        d.products.push({ id: uid(), name: o.product, price: Number.isFinite(Number(o.price)) ? Number(o.price) : null, material: "", note: "", createdAt: o.createdAt || Date.now(), ...(o.sample ? { sample: true } : {}) });
+    }
+    return d;
+  }
+
+  let storageOk = true;
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d && Array.isArray(d.orders) && Array.isArray(d.ideas)) return deriveLists(d);
+      }
+    } catch (e) { storageOk = false; }
+    return sampleData();
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state.data)); storageOk = true; }
+    catch (e) { storageOk = false; }
+    $("storageWarn").hidden = storageOk;
+  }
+
+  let uiPrefs = { tab: "orders", filter: "all" };
+  try { Object.assign(uiPrefs, JSON.parse(localStorage.getItem(KEY + "-ui") || "{}")); } catch (e) {}
+  const saveUi = () => { try { localStorage.setItem(KEY + "-ui", JSON.stringify(uiPrefs)); } catch (e) {} };
+
+  const state = { data: load(), editing: null, confirming: null, editingIdea: null, confirmingIdea: null, fromIdea: null, q: "", iq: "",
+    editingCust: null, confirmingCust: null, cq: "", editingProd: null, confirmingProd: null, pq: "" };
+
+  const LISTS = ["orders", "ideas", "customers", "products"];
+  const anySample = () => LISTS.some((k) => state.data[k].some((x) => x.sample));
+  function dropSamples() {
+    const had = anySample();
+    for (const k of LISTS) state.data[k] = state.data[k].filter((x) => !x.sample);
+    if (state.fromIdea && !state.data.ideas.some((i) => i.id === state.fromIdea)) setFromIdea(null);
+    return had;
+  }
+
+  let toastT;
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2400);
+  }
+
+  /* ---------- Sekmeler ---------- */
+  const TABS = ["orders", "customers", "products", "ideas"];
+  function setTab(tab) {
+    if (!TABS.includes(tab)) tab = "orders";
+    uiPrefs.tab = tab; saveUi();
+    for (const t of TABS) {
+      $("tab-" + t).setAttribute("aria-selected", t === tab);
+      $("view-" + t).hidden = t !== tab;
+    }
+  }
+  TABS.forEach((t) => { $("tab-" + t).onclick = () => setTab(t); });
+
+  /* ---------- Özet ---------- */
+  function renderSummary() {
+    const o = state.data.orders;
+    const sum = (f) => o.filter(f).reduce((a, x) => a + (Number(x.price) || 0), 0);
+    const n = (s) => o.filter((x) => x.status === s).length;
+    $("summary").innerHTML = `
+      <div class="stat"><div class="k"><span class="dot" style="background:var(--queue)"></span>Sıradaki</div><div class="v">${n("queue")}</div><div class="s">${money.format(sum((x) => x.status === "queue"))}</div></div>
+      <div class="stat"><div class="k"><span class="dot" style="background:var(--print)"></span>Üretimde</div><div class="v">${n("print")}</div><div class="s">${money.format(sum((x) => x.status === "print"))}</div></div>
+      <div class="stat"><div class="k">Bekleyen tutar</div><div class="v" title="Sıradaki + üretimdeki">${money.format(sum((x) => x.status !== "done"))}</div><div class="s">${n("queue") + n("print")} açık sipariş</div></div>
+      <div class="stat"><div class="k"><span class="dot" style="background:var(--done);box-shadow:0 0 0 1px var(--done-line)"></span>Tamamlanan</div><div class="v">${money.format(sum((x) => x.status === "done"))}</div><div class="s">${n("done")} biten sipariş</div></div>`;
+    $("cntOrders").textContent = o.length;
+    $("cntIdeas").textContent = state.data.ideas.length;
+    $("cntCustomers").textContent = state.data.customers.length;
+    $("cntProducts").textContent = state.data.products.length;
+    $("sampleNotice").hidden = !anySample();
+  }
+
+  /* ---------- Filtreler ---------- */
+  function renderFilters() {
+    const o = state.data.orders;
+    const items = [["all", "Tümü", o.length, null], ...ORDER.map((s) => [s, STATUS[s].plural, o.filter((x) => x.status === s).length, s])];
+    $("filters").innerHTML = items.map(([k, label, c, s]) => `
+      <button class="chip" type="button" data-f="${k}" aria-pressed="${uiPrefs.filter === k}">
+        ${s ? `<span class="dot" style="background:var(--${s});${s === "done" ? "box-shadow:0 0 0 1px var(--done-line)" : ""}"></span>` : ""}${label}
+        <span class="count">${c}</span></button>`).join("");
+  }
+  $("filters").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-f]"); if (!b) return;
+    uiPrefs.filter = b.dataset.f; saveUi(); renderOrders();
+  });
+  $("search").addEventListener("input", (e) => { state.q = e.target.value; renderBoard(); });
+
+  /* ---------- Pano ---------- */
+  function cardHtml(o) {
+    const st = STATUS[o.status];
+    if (state.editing === o.id) {
+      return `<article class="card" data-s="${o.status}" data-id="${o.id}">
+        <form class="editgrid" data-edit="${o.id}">
+          <div class="fld"><label for="e-c-${o.id}">Müşteri adı</label><input class="inp" id="e-c-${o.id}" name="c" required maxlength="80" value="${esc(o.customer)}"></div>
+          <div class="fld"><label for="e-p-${o.id}">Ürün adı</label><input class="inp" id="e-p-${o.id}" name="p" required maxlength="120" value="${esc(o.product)}"></div>
+          <div class="two">
+            <div class="fld"><label for="e-f-${o.id}">Fiyat (₺)</label><input class="inp" id="e-f-${o.id}" name="f" required inputmode="decimal" value="${priceText(o.price)}"></div>
+            <div class="fld"><label for="e-s-${o.id}">Durum</label><select class="inp" id="e-s-${o.id}" name="s">${ORDER.map((s) => `<option value="${s}" ${s === o.status ? "selected" : ""}>${STATUS[s].label}</option>`).join("")}</select></div>
+          </div>
+          <p class="hint warn" data-err hidden></p>
+          <div class="editacts"><button class="btn" type="button" data-act="cancel">Vazgeç</button><button class="btn primary" type="submit">Kaydet</button></div>
+        </form></article>`;
+    }
+    const conf = state.confirming === o.id ? `<div class="confirm"><span>Bu sipariş silinsin mi?</span><button class="btn" type="button" data-act="nodel">Vazgeç</button><button class="btn danger solid" type="button" data-act="del">Sil</button></div>` : "";
+    return `<article class="card" data-s="${o.status}" data-id="${o.id}" draggable="true">
+      <div class="row1">
+        <div style="min-width:0"><div class="prod">${esc(o.product)}</div></div>
+        <button class="badge" type="button" data-s="${o.status}" data-act="next" title="Tıkla: ${st.nextLabel}">${st.label}</button>
+      </div>
+      <div class="cust"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>${esc(o.customer)}${o.sample ? ' <span class="sample">örnek</span>' : ""}</div>
+      <div class="move">${ORDER.filter((s) => s !== o.status).map((s) => `<button class="mv" type="button" data-act="to" data-to="${s}"><span class="dot" style="background:var(--${s});${s === "done" ? "box-shadow:0 0 0 1px var(--done-line)" : ""}"></span>${s === "queue" ? "Sıraya al" : s === "print" ? "Baskıya al" : "Bitti"}</button>`).join("")}</div>
+      <div class="row3">
+        <div><div class="price">${money.format(o.price)}</div><div class="date">${dateFmt.format(o.createdAt)}</div></div>
+        <div class="acts">
+          <button class="btn ghost" type="button" data-act="edit" title="Düzenle" aria-label="Düzenle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>
+          <button class="btn ghost danger" type="button" data-act="askdel" title="Sil" aria-label="Sil"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+        </div>
+      </div>${conf}</article>`;
+  }
+
+  function renderBoard() {
+    const f = uiPrefs.filter;
+    const q = norm(state.q.trim());
+    const cols = f === "all" ? ORDER : [f];
+    const board = $("board");
+    board.classList.toggle("single", f !== "all");
+    board.innerHTML = cols.map((s) => {
+      const all = state.data.orders.filter((o) => o.status === s).sort((a, b) => s === "done" ? b.createdAt - a.createdAt : a.createdAt - b.createdAt);
+      const list = q ? all.filter((o) => norm(o.customer + " " + o.product).includes(q)) : all;
+      const total = all.reduce((a, o) => a + o.price, 0);
+      const empty = q && all.length ? "Aramaya uyan sipariş yok" : s === "queue" ? "Sırada bekleyen baskı yok" : s === "print" ? "Şu an yazıcıda iş yok" : "Henüz biten sipariş yok";
+      return `<section class="col" data-s="${s}">
+        <div class="colhead"><h2><span class="dot" style="background:var(--${s});${s === "done" ? "box-shadow:0 0 0 1px var(--done-line)" : ""}"></span>${STATUS[s].col} <span class="count">${all.length}</span></h2><span class="sum">${money.format(total)}</span></div>
+        <div class="list">${list.length ? list.map(cardHtml).join("") : `<div class="empty">${empty}</div>`}</div>
+      </section>`;
+    }).join("");
+    const ed = board.querySelector("form[data-edit] input");
+    if (ed && document.activeElement?.closest?.("form[data-edit]") == null) ed.focus();
+  }
+
+  /* Sipariş değişince müşteri ve ürün istatistikleri de yenilenir */
+  function renderOrders() { renderSummary(); renderFilters(); renderBoard(); renderCustomers(); renderProducts(); renderLists(); }
+
+  function setStatus(id, s) {
+    const o = state.data.orders.find((x) => x.id === id);
+    if (!o || o.status === s) return;
+    o.status = s; save(); renderOrders();
+    toast(`“${o.product}” → ${STATUS[s].label}`);
+  }
+
+  $("board").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const card = b.closest("[data-id]"); const id = card?.dataset.id;
+    const o = state.data.orders.find((x) => x.id === id); if (!o) return;
+    switch (b.dataset.act) {
+      case "next": setStatus(id, STATUS[o.status].next); break;
+      case "to": setStatus(id, b.dataset.to); break;
+      case "edit": state.editing = id; state.confirming = null; renderBoard(); break;
+      case "cancel": state.editing = null; renderBoard(); break;
+      case "askdel": state.confirming = id; renderBoard(); break;
+      case "nodel": state.confirming = null; renderBoard(); break;
+      case "del":
+        state.data.orders = state.data.orders.filter((x) => x.id !== id);
+        state.confirming = null; save(); renderOrders(); toast("Sipariş silindi"); break;
+    }
+  });
+  $("board").addEventListener("submit", (e) => {
+    const form = e.target.closest("form[data-edit]"); if (!form) return;
+    e.preventDefault();
+    const o = state.data.orders.find((x) => x.id === form.dataset.edit); if (!o) return;
+    const price = parsePrice(form.f.value);
+    const err = form.querySelector("[data-err]");
+    if (!form.c.value.trim() || !form.p.value.trim()) { err.textContent = "Müşteri ve ürün adı boş olamaz."; err.hidden = false; return; }
+    if (Number.isNaN(price)) { err.textContent = "Fiyatı sayı olarak yaz, ör. 250 ya da 1.250,50."; err.hidden = false; return; }
+    Object.assign(o, { customer: form.c.value.trim(), product: form.p.value.trim(), price, status: form.s.value });
+    const made = ensureEntities(o.customer, o.product, price);
+    state.editing = null; save(); renderOrders();
+    toast("Değişiklikler kaydedildi" + (made.length ? ` · yeni ${made.join(" ve ")} kaydı açıldı` : ""));
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (!$("modal").hidden) { closeModal(); return; }
+    if (state.editing || state.confirming) { state.editing = state.confirming = null; renderBoard(); }
+    if (state.editingIdea || state.confirmingIdea) { state.editingIdea = state.confirmingIdea = null; renderIdeas(); }
+    if (state.editingCust || state.confirmingCust) { state.editingCust = state.confirmingCust = null; renderCustomers(); }
+    if (state.editingProd || state.confirmingProd) { state.editingProd = state.confirmingProd = null; renderProducts(); }
+  });
+
+  /* Sürükle bırak */
+  let dragId = null;
+  $("board").addEventListener("dragstart", (e) => {
+    const c = e.target.closest?.(".card[draggable='true']"); if (!c) return;
+    dragId = c.dataset.id; c.classList.add("dragging");
+    try { e.dataTransfer.setData("text/plain", dragId); e.dataTransfer.effectAllowed = "move"; } catch (err) {}
+  });
+  $("board").addEventListener("dragend", () => { dragId = null; document.querySelectorAll(".dragging,.over").forEach((x) => x.classList.remove("dragging", "over")); });
+  $("board").addEventListener("dragover", (e) => {
+    const col = e.target.closest(".col"); if (!col || !dragId) return;
+    e.preventDefault();
+    document.querySelectorAll(".col.over").forEach((x) => x !== col && x.classList.remove("over"));
+    col.classList.add("over");
+  });
+  $("board").addEventListener("dragleave", (e) => {
+    const col = e.target.closest(".col"); if (col && !col.contains(e.relatedTarget)) col.classList.remove("over");
+  });
+  $("board").addEventListener("drop", (e) => {
+    const col = e.target.closest(".col"); if (!col || !dragId) return;
+    e.preventDefault(); const id = dragId; dragId = null; setStatus(id, col.dataset.s);
+  });
+
+  /* Yeni sipariş */
+  function setFromIdea(id) {
+    state.fromIdea = id;
+    const idea = state.data.ideas.find((i) => i.id === id);
+    $("fromIdea").hidden = !idea;
+    $("fromIdeaTitle").textContent = idea ? idea.title : "";
+  }
+  $("cancelFromIdea").onclick = () => { setFromIdea(null); $("fProd").value = ""; };
+  $("addForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const hint = $("formHint");
+    const customer = $("fCust").value.trim(), product = $("fProd").value.trim(), price = parsePrice($("fPrice").value);
+    if (!customer || !product) { hint.textContent = "Müşteri ve ürün adını yaz."; hint.className = "hint warn"; hint.hidden = false; return; }
+    if (Number.isNaN(price)) { hint.textContent = "Fiyatı sayı olarak yaz, ör. 250 ya da 1.250,50."; hint.className = "hint warn"; hint.hidden = false; $("fPrice").focus(); return; }
+    const wasSample = dropSamples();
+    const status = $("fStatus").value;
+    state.data.orders.push({ id: uid(), customer, product, price, status, createdAt: Date.now() });
+    const made = ensureEntities(customer, product, price);
+    if (state.fromIdea) {
+      const idea = state.data.ideas.find((i) => i.id === state.fromIdea);
+      if (idea) idea.convertedAt = Date.now();
+      setFromIdea(null);
+    }
+    save();
+    $("addForm").reset(); $("fStatus").value = "queue"; hint.hidden = true; priceAuto = false;
+    if (uiPrefs.filter !== "all" && uiPrefs.filter !== status) uiPrefs.filter = "all";
+    renderOrders(); renderIdeas(); $("fCust").focus();
+    toast((wasSample ? "Sipariş eklendi, örnekler kaldırıldı" : "Sipariş eklendi") + (made.length ? ` · yeni ${made.join(" ve ")} kaydı açıldı` : ""));
+  });
+
+  /* Ürün seçilince fiyat kendiliğinden dolar (elle yazılan fiyat ezilmez) */
+  let priceAuto = false;
+  $("fProd").addEventListener("input", () => {
+    const p = findProd($("fProd").value);
+    if (p && p.price != null && (!$("fPrice").value.trim() || priceAuto)) { $("fPrice").value = priceText(p.price); priceAuto = true; }
+  });
+  $("fPrice").addEventListener("input", () => { priceAuto = false; });
+
+  /* ---------- Müşteriler ve ürünler: ortak ---------- */
+  const shortDate = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short" });
+  const ICON_EDIT = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>';
+  const ICON_DEL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+  const ICON_LAYERS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>';
+  const SAMPLE_TAG = ' <span class="sample">örnek</span>';
+  const key = (s) => norm(String(s ?? "").trim());
+  const findCust = (name) => state.data.customers.find((c) => key(c.name) === key(name));
+  const findProd = (name) => state.data.products.find((p) => key(p.name) === key(name));
+  const initials = (name) => name.replace(/^Örnek:\s*/, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toLocaleUpperCase("tr-TR")).join("") || "?";
+
+  function ensureEntities(customer, product, price) {
+    const made = [];
+    if (customer && !findCust(customer)) { state.data.customers.push({ id: uid(), name: customer, phone: "", note: "", createdAt: Date.now() }); made.push("müşteri"); }
+    if (product && !findProd(product)) { state.data.products.push({ id: uid(), name: product, price: Number.isFinite(price) ? price : null, material: "", note: "", createdAt: Date.now() }); made.push("ürün"); }
+    return made;
+  }
+  function statsFor(field) {
+    const m = new Map();
+    for (const o of state.data.orders) {
+      const k = key(o[field]);
+      const s = m.get(k) || { count: 0, total: 0, queue: 0, print: 0, done: 0, last: 0 };
+      s.count++; s.total += Number(o.price) || 0; s[o.status]++; s.last = Math.max(s.last, o.createdAt || 0);
+      m.set(k, s);
+    }
+    return m;
+  }
+  const EMPTY_STATS = { count: 0, total: 0, queue: 0, print: 0, done: 0, last: 0 };
+  function renameIn(field, oldName, newName) {
+    if (oldName === newName) return 0;
+    let n = 0;
+    for (const o of state.data.orders) if (key(o[field]) === key(oldName)) { o[field] = newName; n++; }
+    return n;
+  }
+  function renderLists() {
+    $("dlCust").innerHTML = state.data.customers.map((c) => `<option value="${esc(c.name)}"></option>`).join("");
+    $("dlProd").innerHTML = state.data.products.map((p) => `<option value="${esc(p.name)}">${p.price != null ? esc(money.format(p.price)) : ""}</option>`).join("");
+  }
+  function startOrder({ customer, product, price }) {
+    setTab("orders");
+    if (customer != null) $("fCust").value = customer;
+    if (product != null) {
+      $("fProd").value = product;
+      if (price != null) { $("fPrice").value = priceText(price); priceAuto = true; }
+    }
+    const target = !$("fCust").value ? $("fCust") : !$("fProd").value ? $("fProd") : $("fPrice");
+    target.focus();
+    $("addForm").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function showOrdersFor(text) {
+    setTab("orders");
+    uiPrefs.filter = "all"; saveUi();
+    state.q = text; $("search").value = text;
+    renderOrders();
+    $("search").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  const pills = (s) => (s.queue || s.print) ? `<div class="pill-row">${s.queue ? `<span class="mini q">${s.queue} sıradaki</span>` : ""}${s.print ? `<span class="mini p">${s.print} üretimde</span>` : ""}</div>` : "";
+  const confirmBox = (text, attr) => `<div class="confirm"><span>${text}</span><button class="btn" type="button" ${attr}="nodel">Vazgeç</button><button class="btn danger solid" type="button" ${attr}="del">Sil</button></div>`;
+
+  /* ---------- Müşteriler ---------- */
+  function custHtml({ c, s }) {
+    if (state.editingCust === c.id) {
+      return `<article class="ent"><form class="editgrid" data-cedit="${c.id}">
+        <div class="fld"><label for="ce-n-${c.id}">Müşteri adı</label><input class="inp" id="ce-n-${c.id}" name="n" required maxlength="80" value="${esc(c.name)}"></div>
+        <div class="fld"><label for="ce-p-${c.id}">Telefon / iletişim</label><input class="inp" id="ce-p-${c.id}" name="ph" maxlength="80" value="${esc(c.phone)}"></div>
+        <div class="fld"><label for="ce-o-${c.id}">Not</label><textarea class="inp" id="ce-o-${c.id}" name="no" maxlength="2000" rows="3">${esc(c.note)}</textarea></div>
+        <p class="hint warn" data-err hidden></p>
+        <div class="editacts"><button class="btn" type="button" data-cact="cancel">Vazgeç</button><button class="btn primary" type="submit">Kaydet</button></div>
+      </form></article>`;
+    }
+    return `<article class="ent" data-cid="${c.id}">
+      <div class="ent-head"><span class="avatar" aria-hidden="true">${esc(initials(c.name))}</span>
+        <div style="min-width:0"><h3>${esc(c.name)}${c.sample ? SAMPLE_TAG : ""}</h3>${c.phone ? `<div class="sub">${esc(c.phone)}</div>` : ""}</div></div>
+      <div class="kv"><div><span>Sipariş</span><b>${s.count}</b></div><div><span>Toplam</span><b title="${esc(money.format(s.total))}">${money.format(s.total)}</b></div><div><span>Son</span><b>${s.last ? shortDate.format(s.last) : "—"}</b></div></div>
+      ${pills(s)}
+      ${c.note ? `<div class="note">${esc(c.note)}</div>` : ""}
+      <div class="ent-acts">
+        <span><button class="btn" type="button" data-cact="new">+ Sipariş</button>${s.count ? `<button class="btn" type="button" data-cact="orders">Siparişleri</button>` : ""}</span>
+        <span class="ic"><button class="btn ghost" type="button" data-cact="edit" title="Düzenle" aria-label="Düzenle">${ICON_EDIT}</button><button class="btn ghost danger" type="button" data-cact="askdel" title="Sil" aria-label="Sil">${ICON_DEL}</button></span>
+      </div>${state.confirmingCust === c.id ? confirmBox("Müşteri kaydı silinsin mi? Siparişleri kalır.", "data-cact") : ""}</article>`;
+  }
+  function renderCustomers() {
+    const st = statsFor("customer");
+    const q = norm(state.cq.trim());
+    let list = state.data.customers.map((c) => ({ c, s: st.get(key(c.name)) || EMPTY_STATS }));
+    const total = list.length;
+    if (q) list = list.filter(({ c }) => norm(c.name + " " + c.phone + " " + c.note).includes(q));
+    const sort = $("custSort").value;
+    list.sort((a, b) => sort === "name" ? a.c.name.localeCompare(b.c.name, "tr")
+      : sort === "total" ? b.s.total - a.s.total
+      : (b.s.last || b.c.createdAt) - (a.s.last || a.c.createdAt));
+    $("customers").innerHTML = list.length ? list.map(custHtml).join("")
+      : `<div class="empty panel" style="grid-column:1/-1">${total ? "Aramaya uyan müşteri yok" : "Henüz müşteri yok. Soldan ekle ya da bir sipariş gir."}</div>`;
+    $("cntCustomers").textContent = state.data.customers.length;
+  }
+  $("custSearch").addEventListener("input", (e) => { state.cq = e.target.value; renderCustomers(); });
+  $("custSort").addEventListener("change", renderCustomers);
+  $("custForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = $("cName").value.trim(); if (!name) return;
+    if (findCust(name)) { toast("Bu adla bir müşteri zaten var"); $("cName").focus(); return; }
+    const wasSample = dropSamples();
+    state.data.customers.push({ id: uid(), name, phone: $("cPhone").value.trim(), note: $("cNote").value.trim(), createdAt: Date.now() });
+    save(); $("custForm").reset(); renderOrders(); renderIdeas(); $("cName").focus();
+    toast(wasSample ? "Müşteri eklendi, örnekler kaldırıldı" : "Müşteri eklendi");
+  });
+  $("customers").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cact]"); if (!b) return;
+    const el = b.closest("[data-cid],[data-cedit]");
+    const id = el?.dataset.cid || el?.dataset.cedit;
+    const c = state.data.customers.find((x) => x.id === id); if (!c) return;
+    switch (b.dataset.cact) {
+      case "edit": state.editingCust = id; state.confirmingCust = null; renderCustomers(); $("customers").querySelector("[data-cedit] input")?.focus(); break;
+      case "cancel": state.editingCust = null; renderCustomers(); break;
+      case "askdel": state.confirmingCust = id; renderCustomers(); break;
+      case "nodel": state.confirmingCust = null; renderCustomers(); break;
+      case "del":
+        state.data.customers = state.data.customers.filter((x) => x.id !== id);
+        state.confirmingCust = null; save(); renderOrders(); toast("Müşteri kaydı silindi, siparişleri duruyor"); break;
+      case "new": startOrder({ customer: c.name }); break;
+      case "orders": showOrdersFor(c.name); break;
+    }
+  });
+  $("customers").addEventListener("submit", (e) => {
+    const form = e.target.closest("form[data-cedit]"); if (!form) return;
+    e.preventDefault();
+    const c = state.data.customers.find((x) => x.id === form.dataset.cedit); if (!c) return;
+    const name = form.n.value.trim(); const err = form.querySelector("[data-err]");
+    if (!name) { err.textContent = "Ad boş olamaz."; err.hidden = false; return; }
+    if (state.data.customers.some((x) => x.id !== c.id && key(x.name) === key(name))) { err.textContent = "Bu adla başka bir müşteri var."; err.hidden = false; return; }
+    const renamed = renameIn("customer", c.name, name);
+    Object.assign(c, { name, phone: form.ph.value.trim(), note: form.no.value.trim() });
+    state.editingCust = null; save(); renderOrders();
+    toast(renamed ? `Kaydedildi, ${renamed} siparişte ad güncellendi` : "Müşteri kaydedildi");
+  });
+
+  /* ---------- Ürünler ---------- */
+  function prodHtml({ p, s }) {
+    if (state.editingProd === p.id) {
+      return `<article class="ent"><form class="editgrid" data-pedit="${p.id}">
+        <div class="fld"><label for="pe-n-${p.id}">Ürün adı</label><input class="inp" id="pe-n-${p.id}" name="n" required maxlength="120" value="${esc(p.name)}"></div>
+        <div class="two">
+          <div class="fld"><label for="pe-f-${p.id}">Fiyat (₺)</label><input class="inp" id="pe-f-${p.id}" name="f" inputmode="decimal" value="${p.price != null ? priceText(p.price) : ""}"></div>
+          <div class="fld"><label for="pe-m-${p.id}">Malzeme</label><input class="inp" id="pe-m-${p.id}" name="m" maxlength="80" value="${esc(p.material)}"></div>
+        </div>
+        <div class="fld"><label for="pe-o-${p.id}">Not</label><textarea class="inp" id="pe-o-${p.id}" name="no" maxlength="2000" rows="3">${esc(p.note)}</textarea></div>
+        <p class="hint warn" data-err hidden></p>
+        <div class="editacts"><button class="btn" type="button" data-pact="cancel">Vazgeç</button><button class="btn primary" type="submit">Kaydet</button></div>
+      </form></article>`;
+    }
+    return `<article class="ent" data-pid="${p.id}">
+      <div class="ent-head"><span class="avatar sq" aria-hidden="true">${ICON_LAYERS}</span>
+        <div style="min-width:0"><h3>${esc(p.name)}${p.sample ? SAMPLE_TAG : ""}</h3>${p.material ? `<div class="sub">${esc(p.material)}</div>` : ""}</div></div>
+      <div class="kv"><div><span>Fiyat</span><b>${p.price != null ? money.format(p.price) : "—"}</b></div><div><span>Sipariş</span><b>${s.count}</b></div><div><span>Ciro</span><b title="${esc(money.format(s.total))}">${money.format(s.total)}</b></div></div>
+      ${pills(s)}
+      ${p.note ? `<div class="note">${esc(p.note)}</div>` : ""}
+      <div class="ent-acts">
+        <span><button class="btn" type="button" data-pact="new">+ Sipariş</button>${s.count ? `<button class="btn" type="button" data-pact="orders">Siparişleri</button>` : ""}</span>
+        <span class="ic"><button class="btn ghost" type="button" data-pact="edit" title="Düzenle" aria-label="Düzenle">${ICON_EDIT}</button><button class="btn ghost danger" type="button" data-pact="askdel" title="Sil" aria-label="Sil">${ICON_DEL}</button></span>
+      </div>${state.confirmingProd === p.id ? confirmBox("Ürün silinsin mi? Siparişleri kalır.", "data-pact") : ""}</article>`;
+  }
+  function renderProducts() {
+    const st = statsFor("product");
+    const q = norm(state.pq.trim());
+    let list = state.data.products.map((p) => ({ p, s: st.get(key(p.name)) || EMPTY_STATS }));
+    const total = list.length;
+    if (q) list = list.filter(({ p }) => norm(p.name + " " + p.material + " " + p.note).includes(q));
+    const sort = $("prodSort").value;
+    list.sort((a, b) => sort === "name" ? a.p.name.localeCompare(b.p.name, "tr")
+      : sort === "total" ? b.s.total - a.s.total
+      : (b.s.count - a.s.count) || (b.p.createdAt - a.p.createdAt));
+    $("products").innerHTML = list.length ? list.map(prodHtml).join("")
+      : `<div class="empty panel" style="grid-column:1/-1">${total ? "Aramaya uyan ürün yok" : "Henüz ürün yok. Soldan ekle ya da bir sipariş gir."}</div>`;
+    $("cntProducts").textContent = state.data.products.length;
+  }
+  $("prodSearch").addEventListener("input", (e) => { state.pq = e.target.value; renderProducts(); });
+  $("prodSort").addEventListener("change", renderProducts);
+  $("prodForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = $("pName").value.trim(); if (!name) return;
+    const rawPrice = $("pPrice").value.trim();
+    const price = rawPrice ? parsePrice(rawPrice) : null;
+    if (Number.isNaN(price)) { toast("Fiyatı sayı olarak yaz, ör. 250 ya da 1.250,50"); $("pPrice").focus(); return; }
+    if (findProd(name)) { toast("Bu adla bir ürün zaten var"); $("pName").focus(); return; }
+    const wasSample = dropSamples();
+    state.data.products.push({ id: uid(), name, price, material: $("pMat").value.trim(), note: $("pNote").value.trim(), createdAt: Date.now() });
+    save(); $("prodForm").reset(); renderOrders(); renderIdeas(); $("pName").focus();
+    toast(wasSample ? "Ürün eklendi, örnekler kaldırıldı" : "Ürün eklendi");
+  });
+  $("products").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pact]"); if (!b) return;
+    const el = b.closest("[data-pid],[data-pedit]");
+    const id = el?.dataset.pid || el?.dataset.pedit;
+    const p = state.data.products.find((x) => x.id === id); if (!p) return;
+    switch (b.dataset.pact) {
+      case "edit": state.editingProd = id; state.confirmingProd = null; renderProducts(); $("products").querySelector("[data-pedit] input")?.focus(); break;
+      case "cancel": state.editingProd = null; renderProducts(); break;
+      case "askdel": state.confirmingProd = id; renderProducts(); break;
+      case "nodel": state.confirmingProd = null; renderProducts(); break;
+      case "del":
+        state.data.products = state.data.products.filter((x) => x.id !== id);
+        state.confirmingProd = null; save(); renderOrders(); toast("Ürün silindi, siparişleri duruyor"); break;
+      case "new": startOrder({ product: p.name, price: p.price }); break;
+      case "orders": showOrdersFor(p.name); break;
+    }
+  });
+  $("products").addEventListener("submit", (e) => {
+    const form = e.target.closest("form[data-pedit]"); if (!form) return;
+    e.preventDefault();
+    const p = state.data.products.find((x) => x.id === form.dataset.pedit); if (!p) return;
+    const name = form.n.value.trim(); const err = form.querySelector("[data-err]");
+    const raw = form.f.value.trim(); const price = raw ? parsePrice(raw) : null;
+    if (!name) { err.textContent = "Ürün adı boş olamaz."; err.hidden = false; return; }
+    if (Number.isNaN(price)) { err.textContent = "Fiyatı sayı olarak yaz, ör. 250 ya da 1.250,50."; err.hidden = false; return; }
+    if (state.data.products.some((x) => x.id !== p.id && key(x.name) === key(name))) { err.textContent = "Bu adla başka bir ürün var."; err.hidden = false; return; }
+    const renamed = renameIn("product", p.name, name);
+    Object.assign(p, { name, price, material: form.m.value.trim(), note: form.no.value.trim() });
+    state.editingProd = null; save(); renderOrders();
+    toast(renamed ? `Kaydedildi, ${renamed} siparişte ürün adı güncellendi` : "Ürün kaydedildi");
+  });
+  $("btnClearSamples").onclick = () => { dropSamples(); save(); renderOrders(); renderIdeas(); toast("Örnek kayıtlar temizlendi"); };
+
+  /* ---------- Fikirler ---------- */
+  function ideaHtml(i) {
+    if (state.editingIdea === i.id) {
+      return `<article class="idea"><form class="editgrid" data-iedit="${i.id}">
+        <div class="fld"><label for="ie-t-${i.id}">Başlık</label><input class="inp" id="ie-t-${i.id}" name="t" required maxlength="120" value="${esc(i.title)}"></div>
+        <div class="fld"><label for="ie-b-${i.id}">Notlar</label><textarea class="inp" id="ie-b-${i.id}" name="b" maxlength="4000" rows="5">${esc(i.body)}</textarea></div>
+        <div class="editacts"><button class="btn" type="button" data-iact="cancel">Vazgeç</button><button class="btn primary" type="submit">Kaydet</button></div>
+      </form></article>`;
+    }
+    const conf = state.confirmingIdea === i.id ? `<div class="confirm"><span>Bu fikir silinsin mi?</span><button class="btn" type="button" data-iact="nodel">Vazgeç</button><button class="btn danger solid" type="button" data-iact="del">Sil</button></div>` : "";
+    return `<article class="idea" data-iid="${i.id}">
+      <h3>${esc(i.title)}${i.sample ? ' <span class="sample">örnek</span>' : ""}</h3>
+      ${i.body ? `<div class="body">${esc(i.body)}</div>` : ""}
+      <div class="meta">
+        <span class="date">${dateFmt.format(i.createdAt)}</span>
+        ${i.convertedAt ? `<span class="conv">Siparişe dönüştü</span>` : ""}
+      </div>
+      <div class="editacts" style="justify-content:space-between">
+        <button class="btn" type="button" data-iact="convert">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14m-5-5l5 5-5 5"/></svg>Siparişe dönüştür</button>
+        <span style="display:flex;gap:2px">
+          <button class="btn ghost" type="button" data-iact="edit" aria-label="Düzenle" title="Düzenle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>
+          <button class="btn ghost danger" type="button" data-iact="askdel" aria-label="Sil" title="Sil"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+        </span>
+      </div>${conf}</article>`;
+  }
+  function renderIdeas() {
+    const q = norm(state.iq.trim());
+    const all = [...state.data.ideas].sort((a, b) => b.createdAt - a.createdAt);
+    const list = q ? all.filter((i) => norm(i.title + " " + i.body).includes(q)) : all;
+    $("ideas").innerHTML = list.length ? list.map(ideaHtml).join("")
+      : `<div class="empty panel" style="grid-column:1/-1">${all.length ? "Aramaya uyan fikir yok" : "Henüz fikir yok. Soldaki kutuya ilk fikrini yaz."}</div>`;
+    $("cntIdeas").textContent = state.data.ideas.length;
+    $("sampleNotice").hidden = !anySample();
+  }
+  $("ideaSearch").addEventListener("input", (e) => { state.iq = e.target.value; renderIdeas(); });
+  $("ideaForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const title = $("iTitle").value.trim(); if (!title) return;
+    const wasSample = dropSamples();
+    state.data.ideas.push({ id: uid(), title, body: $("iBody").value.trim(), createdAt: Date.now() });
+    save(); $("ideaForm").reset(); renderIdeas(); renderOrders(); $("iTitle").focus();
+    toast(wasSample ? "Fikir kaydedildi, örnekler kaldırıldı" : "Fikir kaydedildi");
+  });
+  $("ideas").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-iact]"); if (!b) return;
+    const el = b.closest("[data-iid]") || b.closest("[data-iedit]");
+    const id = el?.dataset.iid || el?.dataset.iedit;
+    const idea = state.data.ideas.find((x) => x.id === id); if (!idea) return;
+    switch (b.dataset.iact) {
+      case "edit": state.editingIdea = id; state.confirmingIdea = null; renderIdeas(); $("ideas").querySelector("[data-iedit] input")?.focus(); break;
+      case "cancel": state.editingIdea = null; renderIdeas(); break;
+      case "askdel": state.confirmingIdea = id; renderIdeas(); break;
+      case "nodel": state.confirmingIdea = null; renderIdeas(); break;
+      case "del":
+        state.data.ideas = state.data.ideas.filter((x) => x.id !== id);
+        if (state.fromIdea === id) setFromIdea(null);
+        state.confirmingIdea = null; save(); renderIdeas(); toast("Fikir silindi"); break;
+      case "convert":
+        setTab("orders");
+        $("fProd").value = idea.title.replace(/^Örnek:\s*/, "");
+        setFromIdea(id);
+        $("fCust").focus();
+        $("addForm").scrollIntoView({ behavior: "smooth", block: "start" });
+        toast("Müşteri adı ve fiyatı yazıp ekle");
+        break;
+    }
+  });
+  $("ideas").addEventListener("submit", (e) => {
+    const form = e.target.closest("form[data-iedit]"); if (!form) return;
+    e.preventDefault();
+    const idea = state.data.ideas.find((x) => x.id === form.dataset.iedit); if (!idea) return;
+    const t = form.t.value.trim(); if (!t) return;
+    idea.title = t; idea.body = form.b.value.trim();
+    state.editingIdea = null; save(); renderIdeas(); toast("Fikir güncellendi");
+  });
+
+  /* ---------- Yedek ---------- */
+  let downloadsApi = null;
+  try { window.claude?.use?.("downloads").then((d) => { downloadsApi = d; }).catch(() => {}); } catch (e) {}
+  function closeModal() { $("modal").hidden = true; }
+  $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) closeModal(); });
+
+  function openModal({ title, text, value, readOnly, buttons }) {
+    $("modalTitle").textContent = title; $("modalText").textContent = text;
+    const a = $("modalArea"); a.value = value; a.readOnly = !!readOnly;
+    $("modalErr").hidden = true;
+    const row = $("modalRow"); row.innerHTML = "";
+    buttons.forEach(([label, cls, fn]) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn " + cls; b.textContent = label; b.onclick = fn; row.appendChild(b); });
+    $("modal").hidden = false;
+  }
+
+  function stamp() { const d = new Date(); const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; }
+
+  $("btnBackup").onclick = () => {
+    const json = JSON.stringify({ app: "atolye-defteri", version: 1, exportedAt: new Date().toISOString(), ...state.data }, null, 2);
+    const fname = `atolye-yedek-${stamp()}.json`;
+    openModal({
+      title: "Yedek al",
+      text: `${state.data.orders.length} sipariş, ${state.data.customers.length} müşteri, ${state.data.products.length} ürün, ${state.data.ideas.length} fikir. Dosya olarak indir; indirme açılmazsa metni kopyalayıp “${fname}” adıyla bir dosyaya kaydet.`,
+      value: json, readOnly: true,
+      buttons: [
+        ["Kapat", "", closeModal],
+        ["Metni kopyala", "", async () => {
+          try { await navigator.clipboard.writeText(json); toast("Yedek panoya kopyalandı"); }
+          catch (e) { const a = $("modalArea"); a.focus(); a.select(); toast("Metin seçildi, Ctrl+C ile kopyala"); }
+        }],
+        ["JSON indir", "primary", async () => {
+          if (downloadsApi) {
+            try { await downloadsApi.save({ filename: fname, data: json }); toast("Yedek indirildi"); }
+            catch (e) { toast(e && e.code === "declined" ? "İndirme iptal edildi" : "İndirme açılmadı, metni kopyala"); }
+            return;
+          }
+          /* Telefonda paylaşım menüsü: Dosyalar'a kaydet, WhatsApp'a gönder… */
+          try {
+            const file = new File([json], fname, { type: "application/json" });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              try { await navigator.share({ files: [file], title: "Atölye Defteri yedeği" }); toast("Yedek paylaşıldı"); }
+              catch (e) { if (e.name !== "AbortError") toast("Paylaşılamadı, metni kopyala"); }
+              return;
+            }
+          } catch (e) {}
+          try {
+            const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+            const a = document.createElement("a"); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+          } catch (e) { toast("İndirme açılmadı, metni kopyala"); }
+        }],
+      ],
+    });
+  };
+
+  function applyBackup(text) {
+    let d;
+    try { d = JSON.parse(text); } catch (e) { return "Bu metin geçerli bir JSON değil."; }
+    if (!d || !Array.isArray(d.orders) || !Array.isArray(d.ideas)) return "Bu dosya Atölye Defteri yedeğine benzemiyor (sipariş ve fikir listesi yok).";
+    const orders = d.orders.filter((o) => o && o.product != null).map((o) => ({
+      id: String(o.id || uid()), customer: String(o.customer || ""), product: String(o.product),
+      price: Number.isFinite(Number(o.price)) ? Number(o.price) : 0,
+      status: ORDER.includes(o.status) ? o.status : "queue",
+      createdAt: Number(o.createdAt) || Date.now(), ...(o.sample ? { sample: true } : {}),
+    }));
+    const ideas = d.ideas.filter((i) => i && i.title != null).map((i) => ({
+      id: String(i.id || uid()), title: String(i.title), body: String(i.body || ""),
+      createdAt: Number(i.createdAt) || Date.now(), ...(i.convertedAt ? { convertedAt: Number(i.convertedAt) } : {}), ...(i.sample ? { sample: true } : {}),
+    }));
+    const customers = Array.isArray(d.customers) ? d.customers.filter((c) => c && c.name != null).map((c) => ({
+      id: String(c.id || uid()), name: String(c.name), phone: String(c.phone || ""), note: String(c.note || ""),
+      createdAt: Number(c.createdAt) || Date.now(), ...(c.sample ? { sample: true } : {}),
+    })) : undefined;
+    const products = Array.isArray(d.products) ? d.products.filter((p) => p && p.name != null).map((p) => ({
+      id: String(p.id || uid()), name: String(p.name),
+      price: p.price == null || p.price === "" || !Number.isFinite(Number(p.price)) ? null : Number(p.price),
+      material: String(p.material || ""), note: String(p.note || ""),
+      createdAt: Number(p.createdAt) || Date.now(), ...(p.sample ? { sample: true } : {}),
+    })) : undefined;
+    state.data = deriveLists({ orders, ideas, customers, products });
+    state.editing = state.confirming = state.editingIdea = state.confirmingIdea = null;
+    state.editingCust = state.confirmingCust = state.editingProd = state.confirmingProd = null; setFromIdea(null);
+    save(); renderOrders(); renderIdeas(); closeModal();
+    toast(`Yedek yüklendi: ${orders.length} sipariş, ${state.data.customers.length} müşteri, ${state.data.products.length} ürün, ${ideas.length} fikir`);
+    return null;
+  }
+
+  $("btnRestore").onclick = () => {
+    openModal({
+      title: "Yedekten yükle",
+      text: "Bir .json yedek dosyası seç ya da yedek metnini aşağıya yapıştır. Yükleme şu anki tüm siparişlerin ve fikirlerin yerine geçer.",
+      value: "", readOnly: false,
+      buttons: [
+        ["Vazgeç", "", closeModal],
+        ["Dosya seç", "", () => $("fileIn").click()],
+        ["Yükle ve değiştir", "primary", () => {
+          const v = $("modalArea").value.trim();
+          const err = v ? applyBackup(v) : "Önce dosya seç ya da yedek metnini yapıştır.";
+          if (err) { $("modalErr").textContent = err; $("modalErr").hidden = false; }
+        }],
+      ],
+    });
+    $("modalArea").placeholder = '{ "orders": [...], "ideas": [...] }';
+  };
+  $("fileIn").addEventListener("change", (e) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { $("modalArea").value = String(r.result); $("modalErr").hidden = true; toast(`“${f.name}” okundu, yüklemek için onayla`); };
+    r.onerror = () => { $("modalErr").textContent = "Dosya okunamadı."; $("modalErr").hidden = false; };
+    r.readAsText(f); e.target.value = "";
+  });
+
+  /* ---------- Başlat ---------- */
+  $("storageWarn").hidden = storageOk;
+  setTab(uiPrefs.tab);
+  /* Uygulama olarak kurulduğunda: çevrimdışı çalışma ve kalıcı depolama */
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+  try { navigator.storage?.persist?.(); } catch (e) {}
+  if (!["all", ...ORDER].includes(uiPrefs.filter)) uiPrefs.filter = "all";
+  renderOrders(); renderIdeas();
+})();
+</script>
+
+</body>
+</html>
