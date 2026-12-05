@@ -659,7 +659,7 @@ html { -webkit-tap-highlight-color: transparent; }
         <div style="min-width:0"><div class="prod">${esc(o.product)}${(o.qty || 1) > 1 ? ` <span class="qtychip">×${o.qty}</span>` : ""}</div></div>
         <button class="badge" type="button" data-s="${o.status}" data-act="next" title="Tıkla: ${st.nextLabel}">${st.label}</button>
       </div>
-      <div class="cust"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>${esc(o.customer)}${o.sample ? ' <span class="sample">örnek</span>' : ""}</div>
+      <div class="cust"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>${esc(o.customer)}${o.sample ? ' <span class="sample">örnek</span>' : ""}${o.oneTime ? ' <span class="sample">tek seferlik</span>' : ""}</div>
       <div class="move">${ORDER.filter((s) => s !== o.status).map((s) => `<button class="mv" type="button" data-act="to" data-to="${s}"><span class="dot" style="background:var(--${s});${s === "done" ? "box-shadow:0 0 0 1px var(--done-line)" : ""}"></span>${s === "queue" ? "Sıraya al" : s === "print" ? "Baskıya al" : "Bitti"}</button>`).join("")}</div>
       <div class="row3">
         <div><div class="price">${money.format(o.price)}</div><div class="date">${(o.qty || 1) > 1 ? `${o.qty} × ${money.format(o.unit ?? o.price / o.qty)} · ` : ""}${dateFmt.format(o.createdAt)}</div></div>
@@ -727,7 +727,7 @@ html { -webkit-tap-highlight-color: transparent; }
     if (!form.c.value.trim() || !form.p.value.trim()) { err.textContent = "Müşteri ve ürün adı boş olamaz."; err.hidden = false; return; }
     if (Number.isNaN(unit)) { err.textContent = "Birim fiyatı sayı olarak yaz, ör. 250 ya da 1.250,50."; err.hidden = false; return; }
     Object.assign(o, { customer: form.c.value.trim(), product: form.p.value.trim(), qty, unit, price: Math.round(unit * qty * 100) / 100, status: form.s.value });
-    const made = ensureEntities(o.customer, o.product, unit);
+    const made = ensureEntities(o.oneTime ? null : o.customer, o.product, unit);
     state.editing = null; save(); renderOrders();
     toast("Değişiklikler kaydedildi" + (made.length ? ` · yeni ${made.join(" ve ")} kaydı açıldı` : ""));
   });
@@ -783,8 +783,9 @@ html { -webkit-tap-highlight-color: transparent; }
     const wasSample = dropSamples();
     const status = $("fStatus").value;
     const price = Math.round(unit * qty * 100) / 100;
-    state.data.orders.push({ id: uid(), customer, product, price, qty, unit, status, createdAt: Date.now() });
-    const made = ensureEntities(customer, product, unit);
+    const oneTime = $("fCust").value === ONCE;
+    state.data.orders.push({ id: uid(), customer, product, price, qty, unit, status, createdAt: Date.now(), ...(oneTime ? { oneTime: true } : {}) });
+    const made = ensureEntities(oneTime ? null : customer, product, unit);
     if (state.fromIdea) {
       const idea = state.data.ideas.find((i) => i.id === state.fromIdea);
       if (idea) idea.convertedAt = Date.now();
@@ -801,10 +802,10 @@ html { -webkit-tap-highlight-color: transparent; }
   /* Müşteri ve ürün kayıtlılardan seçilir; listede yoksa "＋ Yeni…" ile adı yazılır.
      Ürün seçilince birim fiyat kendiliğinden dolar (elle yazılan fiyat ezilmez). */
   let priceAuto = false;
-  const NEW = "__yeni__";
-  function fillSelect(sel, list, placeholder, newLabel, labelOf) {
+  const NEW = "__yeni__", ONCE = "__tek__";
+  function fillSelect(sel, list, placeholder, newLabel, labelOf, extra = "") {
     const cur = sel.value;
-    sel.innerHTML = `<option value="">${placeholder}</option>`
+    sel.innerHTML = `<option value="">${placeholder}</option>` + extra
       + list.map((x) => `<option value="${esc(x.name)}">${esc(labelOf(x))}</option>`).join("")
       + `<option value="${NEW}">${newLabel}</option>`;
     sel.value = [...sel.options].some((o) => o.value === cur) ? cur : "";
@@ -814,15 +815,22 @@ html { -webkit-tap-highlight-color: transparent; }
     const st = (m, n) => m.get(key(n)) || EMPTY_STATS;
     const custs = [...state.data.customers].sort((a, b) => (st(cs, b.name).last - st(cs, a.name).last) || a.name.localeCompare(b.name, "tr"));
     const prods = [...state.data.products].sort((a, b) => (st(ps, b.name).count - st(ps, a.name).count) || a.name.localeCompare(b.name, "tr"));
-    fillSelect($("fCust"), custs, custs.length ? "Müşteri seç" : "Kayıtlı müşteri yok", "＋ Yeni müşteri…", (c) => c.name);
+    fillSelect($("fCust"), custs, custs.length ? "Müşteri seç" : "Kayıtlı müşteri yok", "＋ Yeni müşteri…", (c) => c.name,
+      `<option value="${ONCE}">Tek seferlik müşteri (kaydedilmez)</option>`);
     fillSelect($("fProd"), prods, prods.length ? "Ürün seç" : "Kayıtlı ürün yok", "＋ Yeni ürün…", (p) => (p.price != null ? `${p.name} · ${money.format(p.price)}` : p.name));
     syncNewInputs();
   }
   function syncNewInputs() {
-    $("fCustNew").hidden = $("fCust").value !== NEW;
+    const cv = $("fCust").value;
+    $("fCustNew").hidden = cv !== NEW && cv !== ONCE;
+    $("fCustNew").placeholder = cv === ONCE ? "Adı (isteğe bağlı, müşterilere eklenmez)" : "Yeni müşterinin adı";
     $("fProdNew").hidden = $("fProd").value !== NEW;
   }
-  const custValue = () => ($("fCust").value === NEW ? $("fCustNew").value : $("fCust").value).trim();
+  const custValue = () => {
+    const v = $("fCust").value;
+    if (v === ONCE) return $("fCustNew").value.trim() || "Tek seferlik müşteri";
+    return (v === NEW ? $("fCustNew").value : v).trim();
+  };
   const prodValue = () => ($("fProd").value === NEW ? $("fProdNew").value : $("fProd").value).trim();
   function setPick(sel, input, found, name) {
     if (found) { sel.value = found.name; input.value = ""; }
@@ -847,8 +855,7 @@ html { -webkit-tap-highlight-color: transparent; }
     if (q > 1 && !Number.isNaN(u)) { t.textContent = `Toplam: ${q} × ${money.format(u)} = ${money.format(Math.round(u * q * 100) / 100)}`; t.hidden = false; }
     else t.hidden = true;
   }
-  $("fCust").addEventListener("change", () => { syncNewInputs(); $("formHint").hidden = true; if ($("fCust").value === NEW) $("fCustNew").focus(); });
-  $("fProd").addEventListener("change", () => { syncNewInputs(); $("formHint").hidden = true; if ($("fProd").value === NEW) $("fProdNew").focus(); else applyProductPrice(); });
+  $("fCust").addEventListener("change", () => { syncNewInputs(); $("formHint").hidden = true; if ($("fCust").value === NEW) $("fCustNew").focus(); });  $("fProd").addEventListener("change", () => { syncNewInputs(); $("formHint").hidden = true; if ($("fProd").value === NEW) $("fProdNew").focus(); else applyProductPrice(); });
   $("fPrice").addEventListener("input", () => { priceAuto = false; updateTotal(); });
   $("fQty").addEventListener("input", updateTotal);
   $("fQty").addEventListener("blur", () => { $("fQty").value = readQty(); updateTotal(); });
@@ -878,6 +885,7 @@ html { -webkit-tap-highlight-color: transparent; }
   function statsFor(field) {
     const m = new Map();
     for (const o of state.data.orders) {
+      if (field === "customer" && o.oneTime) continue; /* tek seferlik siparişler kayıtlı müşteriye sayılmaz */
       const k = key(o[field]);
       const s = m.get(k) || { count: 0, total: 0, queue: 0, print: 0, done: 0, last: 0 };
       s.count++; s.total += Number(o.price) || 0; s[o.status]++; s.last = Math.max(s.last, o.createdAt || 0);
@@ -1221,6 +1229,7 @@ html { -webkit-tap-highlight-color: transparent; }
       id: String(o.id || uid()), customer: String(o.customer || ""), product: String(o.product),
       price: Number.isFinite(Number(o.price)) ? Number(o.price) : 0,
       qty: Math.min(999, Math.max(1, parseInt(o.qty, 10) || 1)),
+      ...(o.oneTime ? { oneTime: true } : {}),
       ...(Number.isFinite(Number(o.unit)) && o.unit !== null && o.unit !== "" ? { unit: Number(o.unit) } : {}),
       status: ORDER.includes(o.status) ? o.status : "queue",
       createdAt: Number(o.createdAt) || Date.now(), ...(o.sample ? { sample: true } : {}),
