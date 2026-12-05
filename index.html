@@ -247,6 +247,21 @@ button.badge:hover { filter: brightness(1.12); }
 .modal p { margin: 0; color: var(--muted); font-size: .88rem; }
 .modal textarea { width: 100%; min-height: 200px; font: 500 .78rem/1.45 var(--f-mono); }
 .modal .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+/* Otomatik yedek */
+.sync { display: grid; gap: 14px; }
+.sbox { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 8px; min-width: 0; }
+.sbox h3 { margin: 0; font: 700 .98rem var(--f-display); }
+.sbox a { color: var(--accent); font-weight: 600; }
+.steps { margin: 0; padding-left: 20px; color: var(--muted); font-size: .86rem; display: grid; gap: 4px; }
+.sline { display: flex; align-items: center; gap: 8px; font-weight: 600; flex-wrap: wrap; font-size: .9rem; }
+.sacts { display: flex; flex-wrap: wrap; gap: 8px; }
+.snaps { display: grid; gap: 6px; max-height: 240px; overflow: auto; }
+.snap { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--field); border-radius: 8px; padding: 7px 10px; font-size: .84rem; flex-wrap: wrap; }
+.snap small { color: var(--muted); display: block; }
+.sdot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; background: var(--line); }
+.sdot.ok { background: #16a34a; }
+.sdot.wait { background: #d97706; }
+.sdot.err { background: var(--danger); }
 .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 9px 16px; border-radius: 99px; font-size: .86rem; font-weight: 600; z-index: 60; box-shadow: 0 6px 20px rgba(0,0,0,.2); max-width: calc(100% - 32px); }
 
 @media (max-width: 900px) {
@@ -286,6 +301,11 @@ html { -webkit-tap-highlight-color: transparent; }
       </div>
     </div>
     <div class="tools">
+      <button class="btn" id="btnSync" type="button" title="Otomatik yedek">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.2 9.1 4.5 4.5 0 0 0 7 18z"/></svg>
+        <span class="lbl">Otomatik yedek</span>
+        <span class="sdot" id="syncDot"></span>
+      </button>
       <button class="btn" id="btnBackup" type="button" title="Tüm verileri JSON olarak al">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg>
         <span class="lbl">Yedekle</span>
@@ -310,6 +330,10 @@ html { -webkit-tap-highlight-color: transparent; }
 
   <!-- SİPARİŞLER -->
   <section id="view-orders" class="wrap" style="gap:16px">
+    <div id="backupNotice" class="notice" hidden>
+      <span>Bir haftadır yedek alınmadı. Telefon kaybolursa ya da tarayıcı verisi silinirse kayıtlar da gider.</span>
+      <button class="btn primary" type="button" id="btnBackupNotice">Otomatik yedeği aç</button>
+    </div>
     <div id="sampleNotice" class="notice" hidden>
       <span>Şu an <b>örnek kayıtlar</b> görüyorsun. İlk kendi siparişini ekleyince ya da temizleyince kaybolurlar.</span>
       <button class="btn" type="button" id="btnClearSamples">Örnekleri temizle</button>
@@ -426,6 +450,13 @@ html { -webkit-tap-highlight-color: transparent; }
     <div class="row" id="modalRow"></div>
   </div>
 </div>
+<div class="modal-back" id="syncModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="syncTitle">
+    <h2 id="syncTitle">Otomatik yedek</h2>
+    <div class="sync" id="syncBody"></div>
+    <div class="row"><button class="btn" type="button" id="syncClose">Kapat</button></div>
+  </div>
+</div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -511,6 +542,7 @@ html { -webkit-tap-highlight-color: transparent; }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state.data)); storageOk = true; }
     catch (e) { storageOk = false; }
+    dailySnapshot(); scheduleCloud(); renderSyncState();
     $("storageWarn").hidden = storageOk;
   }
 
@@ -655,6 +687,7 @@ html { -webkit-tap-highlight-color: transparent; }
       case "askdel": state.confirming = id; renderBoard(); break;
       case "nodel": state.confirming = null; renderBoard(); break;
       case "del":
+        snapshot(`“${o.product}” siparişi silinmeden önce`);
         state.data.orders = state.data.orders.filter((x) => x.id !== id);
         state.confirming = null; save(); renderOrders(); toast("Sipariş silindi"); break;
     }
@@ -674,6 +707,7 @@ html { -webkit-tap-highlight-color: transparent; }
   });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
+    if (!$("syncModal").hidden) { closeSync(); return; }
     if (!$("modal").hidden) { closeModal(); return; }
     if (state.editing || state.confirming) { state.editing = state.confirming = null; renderBoard(); }
     if (state.editingIdea || state.confirmingIdea) { state.editingIdea = state.confirmingIdea = null; renderIdeas(); }
@@ -858,6 +892,7 @@ html { -webkit-tap-highlight-color: transparent; }
       case "askdel": state.confirmingCust = id; renderCustomers(); break;
       case "nodel": state.confirmingCust = null; renderCustomers(); break;
       case "del":
+        snapshot(`“${c.name}” müşterisi silinmeden önce`);
         state.data.customers = state.data.customers.filter((x) => x.id !== id);
         state.confirmingCust = null; save(); renderOrders(); toast("Müşteri kaydı silindi, siparişleri duruyor"); break;
       case "new": startOrder({ customer: c.name }); break;
@@ -941,6 +976,7 @@ html { -webkit-tap-highlight-color: transparent; }
       case "askdel": state.confirmingProd = id; renderProducts(); break;
       case "nodel": state.confirmingProd = null; renderProducts(); break;
       case "del":
+        snapshot(`“${p.name}” ürünü silinmeden önce`);
         state.data.products = state.data.products.filter((x) => x.id !== id);
         state.confirmingProd = null; save(); renderOrders(); toast("Ürün silindi, siparişleri duruyor"); break;
       case "new": startOrder({ product: p.name, price: p.price }); break;
@@ -1018,6 +1054,7 @@ html { -webkit-tap-highlight-color: transparent; }
       case "askdel": state.confirmingIdea = id; renderIdeas(); break;
       case "nodel": state.confirmingIdea = null; renderIdeas(); break;
       case "del":
+        snapshot(`“${idea.title}” fikri silinmeden önce`);
         state.data.ideas = state.data.ideas.filter((x) => x.id !== id);
         if (state.fromIdea === id) setFromIdea(null);
         state.confirmingIdea = null; save(); renderIdeas(); toast("Fikir silindi"); break;
@@ -1067,12 +1104,12 @@ html { -webkit-tap-highlight-color: transparent; }
       buttons: [
         ["Kapat", "", closeModal],
         ["Metni kopyala", "", async () => {
-          try { await navigator.clipboard.writeText(json); toast("Yedek panoya kopyalandı"); }
+          try { await navigator.clipboard.writeText(json); toast("Yedek panoya kopyalandı"); markFileBackup(); }
           catch (e) { const a = $("modalArea"); a.focus(); a.select(); toast("Metin seçildi, Ctrl+C ile kopyala"); }
         }],
         ["JSON indir", "primary", async () => {
           if (downloadsApi) {
-            try { await downloadsApi.save({ filename: fname, data: json }); toast("Yedek indirildi"); }
+            try { await downloadsApi.save({ filename: fname, data: json }); toast("Yedek indirildi"); markFileBackup(); }
             catch (e) { toast(e && e.code === "declined" ? "İndirme iptal edildi" : "İndirme açılmadı, metni kopyala"); }
             return;
           }
@@ -1080,7 +1117,7 @@ html { -webkit-tap-highlight-color: transparent; }
           try {
             const file = new File([json], fname, { type: "application/json" });
             if (navigator.canShare && navigator.canShare({ files: [file] })) {
-              try { await navigator.share({ files: [file], title: "Atölye Defteri yedeği" }); toast("Yedek paylaşıldı"); }
+              try { await navigator.share({ files: [file], title: "Atölye Defteri yedeği" }); toast("Yedek paylaşıldı"); markFileBackup(); }
               catch (e) { if (e.name !== "AbortError") toast("Paylaşılamadı, metni kopyala"); }
               return;
             }
@@ -1089,6 +1126,7 @@ html { -webkit-tap-highlight-color: transparent; }
             const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
             const a = document.createElement("a"); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 4000);
+            markFileBackup();
           } catch (e) { toast("İndirme açılmadı, metni kopyala"); }
         }],
       ],
@@ -1119,6 +1157,7 @@ html { -webkit-tap-highlight-color: transparent; }
       material: String(p.material || ""), note: String(p.note || ""),
       createdAt: Number(p.createdAt) || Date.now(), ...(p.sample ? { sample: true } : {}),
     })) : undefined;
+    snapshot("Yedek yüklenmeden önce");
     state.data = deriveLists({ orders, ideas, customers, products });
     state.editing = state.confirming = state.editingIdea = state.confirmingIdea = null;
     state.editingCust = state.confirmingCust = state.editingProd = state.confirmingProd = null; setFromIdea(null);
@@ -1152,7 +1191,248 @@ html { -webkit-tap-highlight-color: transparent; }
     r.readAsText(f); e.target.value = "";
   });
 
+  /* ---------- Otomatik yedek ----------
+     1) Cihaz içi kopyalar: günde bir ve her silme/yedek yüklemeden önce, son 14 tane.
+     2) Bulut: GitHub'daki gizli bir nota (gist) her değişiklikten 4 sn sonra yazılır.
+     3) Hatırlatma: bulut kapalıysa ve 7 gündür dosya yedeği yoksa üstte uyarı. */
+  const SNAP_KEY = KEY + "-kopyalar", SYNC_KEY = KEY + "-bulut", META_KEY = KEY + "-yedek";
+  const GIST_FILE = "atolye-defteri-yedek.json";
+  const readJson = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch (e) { return d; } };
+  const writeJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  const countText = (d) => ["orders", "customers", "products", "ideas"].every((k) => Array.isArray(d && d[k]))
+    ? `${d.orders.length} sipariş, ${d.customers.length} müşteri, ${d.products.length} ürün, ${d.ideas.length} fikir` : "";
+  const realData = () => LISTS.some((k) => state.data[k].some((x) => !x.sample));
+  const payload = () => JSON.stringify({ app: "atolye-defteri", version: 1, exportedAt: new Date().toISOString(), ...state.data });
+
+  function snapshot(reason) {
+    if (!realData()) return;
+    const list = readJson(SNAP_KEY, []);
+    list.unshift({ at: Date.now(), reason, data: JSON.parse(JSON.stringify(state.data)) });
+    while (list.length > 14) list.pop();
+    while (list.length && !writeJson(SNAP_KEY, list)) list.pop();
+  }
+  function dailySnapshot() {
+    const list = readJson(SNAP_KEY, []);
+    if (!list.some((s) => s.daily && Date.now() - s.at < 20 * 3600e3)) {
+      snapshot("Günlük kopya");
+      const l2 = readJson(SNAP_KEY, []);
+      if (l2[0] && l2[0].reason === "Günlük kopya") { l2[0].daily = true; writeJson(SNAP_KEY, l2); }
+    }
+  }
+  function markFileBackup() {
+    const meta = readJson(META_KEY, {}); meta.lastFileAt = Date.now(); writeJson(META_KEY, meta); renderSyncState();
+  }
+
+  let sync = readJson(SYNC_KEY, null);
+  let pushTimer = null, pushing = false;
+  const syncUi = { busy: false, err: "", confirmRestore: false, confirmSnap: -1, remote: null, confirmOff: false };
+  function saveSync() {
+    if (sync) writeJson(SYNC_KEY, sync); else { try { localStorage.removeItem(SYNC_KEY); } catch (e) {} }
+    renderSyncState();
+  }
+  function errText(e) {
+    return e instanceof TypeError ? "İnternete ya da GitHub'a ulaşılamadı. Bağlantı gelince yeniden denenecek." : (e && e.message) || String(e);
+  }
+  async function gh(token, path, opts = {}) {
+    const res = await fetch("https://api.github.com" + path, {
+      method: opts.method || "GET", body: opts.body, keepalive: !!opts.keepalive, cache: "no-store",
+      headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token, "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
+    });
+    if (res.status === 401) throw new Error("GitHub anahtarı geçersiz ya da süresi dolmuş. Yeni anahtar oluşturup yeniden bağlan.");
+    if (res.status === 403 || res.status === 404) throw new Error(path.startsWith("/gists")
+      ? "Yedek notuna ulaşılamadı. Anahtarda “gist” izni olmalı; not silindiyse bağlantıyı kesip yeniden bağlan."
+      : `GitHub isteği reddetti (${res.status}).`);
+    if (!res.ok) throw new Error(`GitHub ${res.status} hatası verdi; biraz sonra yeniden denenecek.`);
+    return res.json();
+  }
+  async function readGist(token, id) {
+    const g = await gh(token, "/gists/" + id);
+    const f = g.files && g.files[GIST_FILE];
+    if (!f) return null;
+    return f.truncated ? await fetch(f.raw_url, { cache: "no-store" }).then((r) => r.text()) : f.content;
+  }
+  async function connect(token) {
+    token = String(token || "").trim();
+    if (!token) throw new Error("Önce GitHub'da oluşturduğun anahtarı yapıştır.");
+    const user = await gh(token, "/user");
+    const gists = await gh(token, "/gists?per_page=100");
+    let gist = gists.find((g) => g.files && g.files[GIST_FILE]);
+    let remote = null;
+    if (gist) remote = await readGist(token, gist.id);
+    else {
+      const body = realData() ? payload() : JSON.stringify({ app: "atolye-defteri", version: 1, orders: [], customers: [], products: [], ideas: [] });
+      gist = await gh(token, "/gists", { method: "POST", body: JSON.stringify({ description: "Atölye Defteri otomatik yedeği", public: false, files: { [GIST_FILE]: { content: body } } }) });
+    }
+    sync = { token, login: user.login, gistId: gist.id, gistUrl: gist.html_url, lastSyncAt: remote ? null : Date.now(), lastError: null, dirty: false, pendingChoice: false };
+    saveSync();
+    return remote;
+  }
+  function scheduleCloud() {
+    if (!sync || sync.pendingChoice) return;
+    if (!realData() && anySample()) return; /* yeni cihazdaki örnekler buluttakini ezmesin */
+    sync.dirty = true; writeJson(SYNC_KEY, sync);
+    clearTimeout(pushTimer); pushTimer = setTimeout(() => pushCloud(), 4000);
+  }
+  async function pushCloud(onLeave) {
+    if (!sync || pushing || sync.pendingChoice) return;
+    pushing = true; renderSyncState();
+    const body = JSON.stringify({ files: { [GIST_FILE]: { content: payload() } } });
+    try {
+      await gh(sync.token, "/gists/" + sync.gistId, { method: "PATCH", body, keepalive: onLeave === true && body.length < 60000 });
+      if (sync) Object.assign(sync, { dirty: false, lastSyncAt: Date.now(), lastError: null });
+    } catch (e) { if (sync) sync.lastError = errText(e); }
+    pushing = false; saveSync();
+  }
+
+  function syncState() {
+    if (!sync) return "off";
+    if (sync.lastError) return "err";
+    if (sync.dirty || pushing || sync.pendingChoice) return "wait";
+    return "ok";
+  }
+  function renderBackupNotice() {
+    const meta = readJson(META_KEY, {});
+    if (realData() && !meta.since) { meta.since = Date.now(); writeJson(META_KEY, meta); }
+    const cloudOk = sync && !sync.lastError;
+    const last = Math.max(meta.lastFileAt || 0, meta.since || Date.now());
+    $("backupNotice").hidden = !(realData() && !cloudOk && Date.now() - last > 7 * 864e5);
+  }
+  function renderSyncState() {
+    const st = syncState();
+    $("syncDot").className = "sdot " + (st === "off" ? "" : st);
+    $("btnSync").title = st === "off" ? "Otomatik yedek kapalı" : st === "ok" ? "Buluta yedekli" : st === "wait" ? "Yedek gönderiliyor" : "Bulut yedeğinde sorun var";
+    renderBackupNotice();
+    renderSyncModal();
+  }
+
+  function renderSyncModal() {
+    if ($("syncModal").hidden) return;
+    const meta = readJson(META_KEY, {});
+    const snaps = readJson(SNAP_KEY, []);
+    const busy = syncUi.busy ? "disabled" : "";
+    let cloud;
+    if (!sync) {
+      cloud = `<p>Her değişiklikten birkaç saniye sonra kayıtların GitHub hesabındaki gizli bir nota yazılır. Telefon kaybolsa da yeni cihazda aynı anahtarla bağlanıp kayıtlarını geri alırsın.</p>
+        <ol class="steps">
+          <li><a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=At%C3%B6lye%20Defteri" target="_blank" rel="noopener">GitHub'da anahtar oluştur</a>. “gist” kutusu işaretli gelir. Süre (Expiration) olarak “No expiration” seç ve en alttaki <b>Generate token</b>'a bas.</li>
+          <li><b>ghp_</b> ile başlayan anahtarı kopyala, aşağıya yapıştır.</li>
+        </ol>
+        <div class="fld"><label for="syncToken">GitHub anahtarı</label><input class="inp" id="syncToken" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_…"></div>
+        <div class="sacts"><button class="btn primary" type="button" data-sync="connect" ${busy}>${syncUi.busy ? "Bağlanıyor…" : "Bağlan"}</button></div>
+        <p class="hint" style="margin:0">Anahtar yalnızca bu cihazda saklanır ve yalnızca gizli notlarına erişebilir.</p>`;
+    } else {
+      const st = syncState();
+      const line = st === "err" ? "son deneme başarısız" : st === "wait" ? (sync.pendingChoice ? "seçimini bekliyor" : "değişiklikler gönderiliyor…") : sync.lastSyncAt ? "son yedek " + dateFmt.format(sync.lastSyncAt) : "hazır";
+      let remoteInfo = "";
+      if (syncUi.remote) { try { const r = JSON.parse(syncUi.remote); remoteInfo = countText(r) + (r.exportedAt ? ` (${dateFmt.format(new Date(r.exportedAt))})` : ""); } catch (e) { remoteInfo = "okunamayan"; } }
+      cloud = `<div class="sline"><span class="sdot ${st}"></span>${esc(sync.login || "GitHub")} hesabına bağlı · ${esc(line)}</div>
+        ${sync.lastError ? `<p class="hint warn" style="margin:0">${esc(sync.lastError)}</p>` : ""}
+        ${syncUi.remote ? `<div class="confirm" style="background:var(--queue-soft)"><span>Bulutta ${esc(remoteInfo)} içeren bir yedek var. Bu cihazda da kayıt var. Hangisi kalsın?</span>
+            <button class="btn" type="button" data-sync="keep-local" ${busy}>Bu cihazdakini buluta yaz</button>
+            <button class="btn primary" type="button" data-sync="take-remote" ${busy}>Buluttakini yükle</button></div>` : ""}
+        <div class="sacts">
+          <button class="btn primary" type="button" data-sync="push" ${busy}>${syncUi.busy ? "Gönderiliyor…" : "Şimdi yedekle"}</button>
+          <button class="btn" type="button" data-sync="restore" ${busy}>Buluttan geri yükle</button>
+          ${sync.gistUrl && /^https:\/\//.test(sync.gistUrl) ? `<a class="btn" href="${esc(sync.gistUrl)}" target="_blank" rel="noopener">GitHub'da gör</a>` : ""}
+          <button class="btn ghost danger" type="button" data-sync="off" ${busy}>Bağlantıyı kes</button>
+        </div>
+        ${syncUi.confirmRestore ? `<div class="confirm"><span>Buluttaki yedek bu cihazdaki kayıtların yerine geçsin mi? Önce cihaz içi kopya alınır.</span><button class="btn" type="button" data-sync="norestore">Vazgeç</button><button class="btn danger solid" type="button" data-sync="dorestore">Geri yükle</button></div>` : ""}
+        ${syncUi.confirmOff ? `<div class="confirm"><span>Bulut yedeği kapansın mı? Buluttaki yedek silinmez, anahtar bu cihazdan silinir.</span><button class="btn" type="button" data-sync="nooff">Vazgeç</button><button class="btn danger solid" type="button" data-sync="dooff">Kapat</button></div>` : ""}`;
+    }
+    const snapList = snaps.length ? snaps.map((s, i) => `<div class="snap"><span><b>${dateFmt.format(s.at)}</b> · ${esc(s.reason)}<small>${esc(countText(s.data))}</small></span>
+        ${syncUi.confirmSnap === i
+          ? `<span class="sacts"><button class="btn" type="button" data-sync="nosnap">Vazgeç</button><button class="btn danger solid" type="button" data-sync="dosnap" data-i="${i}">Bu kopyaya dön</button></span>`
+          : `<button class="btn" type="button" data-sync="snap" data-i="${i}">Geri dön</button>`}</div>`).join("")
+      : `<p class="hint" style="margin:0">Henüz kopya yok. İlk kendi kaydını ekleyince günlük kopya alınmaya başlar.</p>`;
+    $("syncBody").innerHTML = `
+      <section class="sbox"><h3>Bulut yedeği (GitHub)</h3>${cloud}</section>
+      ${syncUi.err ? `<p class="hint warn" style="margin:0">${esc(syncUi.err)}</p>` : ""}
+      <section class="sbox"><h3>Cihaz içi kopyalar</h3>
+        <p>Günde bir kez ve her silmeden önce uygulama kendi içinde kopya alır (son 14). Yanlışlıkla sildiğin bir şeyi buradan geri alırsın.</p>
+        <div class="snaps">${snapList}</div></section>
+      <section class="sbox"><h3>Dosya yedeği</h3>
+        <p>Son dosya yedeği: ${meta.lastFileAt ? dateFmt.format(meta.lastFileAt) : "hiç alınmadı"}.</p>
+        <div class="sacts"><button class="btn" type="button" data-sync="file">Dosya yedeği al</button></div></section>`;
+  }
+  function openSync() {
+    Object.assign(syncUi, { err: "", confirmRestore: false, confirmSnap: -1, confirmOff: false });
+    $("syncModal").hidden = false; renderSyncModal();
+  }
+  function closeSync() { $("syncModal").hidden = true; }
+  $("btnSync").onclick = openSync;
+  $("btnBackupNotice").onclick = openSync;
+  $("syncClose").onclick = closeSync;
+  $("syncModal").addEventListener("click", (e) => { if (e.target === $("syncModal")) closeSync(); });
+
+  $("syncBody").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sync]"); if (!b || syncUi.busy) return;
+    const run = async (fn) => {
+      syncUi.busy = true; syncUi.err = ""; renderSyncModal();
+      try { await fn(); } catch (err) { syncUi.err = errText(err); }
+      syncUi.busy = false; renderSyncModal();
+    };
+    switch (b.dataset.sync) {
+      case "connect": {
+        const token = $("syncToken").value; /* run() ekranı yeniden çizer, önce oku */
+        run(async () => {
+          const remote = await connect(token);
+          if (!remote) { toast("Bağlandı, ilk yedek buluta yazıldı"); return; }
+          if (!realData()) {
+            const er = applyBackup(remote); if (er) throw new Error(er);
+            sync.lastSyncAt = Date.now(); saveSync();
+            toast("Buluttaki yedek bu cihaza yüklendi");
+          } else { syncUi.remote = remote; sync.pendingChoice = true; saveSync(); }
+        });
+        break;
+      }
+      case "keep-local":
+        syncUi.remote = null; sync.pendingChoice = false; sync.dirty = true; saveSync();
+        run(async () => { await pushCloud(); if (sync && sync.lastError) throw new Error(sync.lastError); toast("Bu cihazdaki kayıtlar buluta yazıldı"); });
+        break;
+      case "take-remote":
+        run(async () => {
+          const er = applyBackup(syncUi.remote); if (er) throw new Error(er);
+          syncUi.remote = null; Object.assign(sync, { pendingChoice: false, dirty: false, lastSyncAt: Date.now() }); saveSync();
+        });
+        break;
+      case "push":
+        run(async () => { sync.dirty = true; await pushCloud(); if (sync && sync.lastError) throw new Error(sync.lastError); toast("Buluta yedeklendi"); });
+        break;
+      case "restore": syncUi.confirmRestore = true; renderSyncModal(); break;
+      case "norestore": syncUi.confirmRestore = false; renderSyncModal(); break;
+      case "dorestore":
+        syncUi.confirmRestore = false;
+        run(async () => {
+          const t = await readGist(sync.token, sync.gistId);
+          if (!t) throw new Error("Bulutta yedek dosyası bulunamadı.");
+          const er = applyBackup(t); if (er) throw new Error(er);
+        });
+        break;
+      case "off": syncUi.confirmOff = true; renderSyncModal(); break;
+      case "nooff": syncUi.confirmOff = false; renderSyncModal(); break;
+      case "dooff":
+        syncUi.confirmOff = false; syncUi.remote = null; clearTimeout(pushTimer); sync = null; saveSync(); toast("Bulut yedeği kapatıldı"); break;
+      case "snap": syncUi.confirmSnap = Number(b.dataset.i); renderSyncModal(); break;
+      case "nosnap": syncUi.confirmSnap = -1; renderSyncModal(); break;
+      case "dosnap": {
+        const s = readJson(SNAP_KEY, [])[Number(b.dataset.i)];
+        syncUi.confirmSnap = -1;
+        if (s) { const er = applyBackup(JSON.stringify(s.data)); if (er) syncUi.err = er; }
+        renderSyncModal();
+        break;
+      }
+      case "file": closeSync(); $("btnBackup").click(); break;
+    }
+  });
+  window.addEventListener("online", () => { if (sync && sync.dirty) pushCloud(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden" && sync && sync.dirty && !sync.pendingChoice) { clearTimeout(pushTimer); pushCloud(true); }
+  });
+
   /* ---------- Başlat ---------- */
+  dailySnapshot();
+  renderSyncState();
+  if (sync && sync.dirty) pushCloud();
   $("storageWarn").hidden = storageOk;
   setTab(uiPrefs.tab);
   /* Uygulama olarak kurulduğunda: çevrimdışı çalışma ve kalıcı depolama */
