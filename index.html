@@ -34,7 +34,7 @@
   --print: #dc2626;  --print-soft: #fdecec;
   --done: #18181b;   --done-soft: #ececee;  --done-line: #18181b;
   --idea: #b7791f;   --idea-soft: #fbf3e2;
-  --danger: #dc2626;
+  --danger: #dc2626; --ok: #15803d;
   --shadow: 0 1px 2px rgba(20, 30, 60, .06), 0 4px 14px rgba(20, 30, 60, .05);
   --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
   --f-body: "Manrope", "Segoe UI", system-ui, sans-serif;
@@ -46,7 +46,7 @@
   --queue: #4f86ff; --queue-soft: rgba(79, 134, 255, .14);
   --print: #f05252; --print-soft: rgba(240, 82, 82, .14);
   --done: #18181b; --done-soft: rgba(255, 255, 255, .06); --done-line: #71717a;
-  --idea: #e0a944; --idea-soft: rgba(224, 169, 68, .12); --danger: #f05252;
+  --idea: #e0a944; --idea-soft: rgba(224, 169, 68, .12); --danger: #f05252; --ok: #4ade80;
   --shadow: 0 1px 2px rgba(0, 0, 0, .3); color-scheme: dark;
 } }
 :root[data-theme="dark"] {
@@ -55,7 +55,7 @@
   --queue: #4f86ff; --queue-soft: rgba(79, 134, 255, .14);
   --print: #f05252; --print-soft: rgba(240, 82, 82, .14);
   --done: #18181b; --done-soft: rgba(255, 255, 255, .06); --done-line: #71717a;
-  --idea: #e0a944; --idea-soft: rgba(224, 169, 68, .12); --danger: #f05252;
+  --idea: #e0a944; --idea-soft: rgba(224, 169, 68, .12); --danger: #f05252; --ok: #4ade80;
   --shadow: 0 1px 2px rgba(0, 0, 0, .3); color-scheme: dark;
 }
 
@@ -240,6 +240,40 @@ button.badge:hover { filter: brightness(1.12); }
 .ent-acts > span { display: flex; gap: 6px; flex-wrap: wrap; }
 .ent-acts > span.ic { gap: 2px; }
 
+/* Ödemeler */
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
+.seg-btn { border: 0; background: transparent; border-radius: 7px; padding: 8px; font-weight: 700; color: var(--muted); }
+.seg-btn[aria-pressed="true"][data-kind="in"] { background: var(--ok); color: var(--paper); }
+.seg-btn[aria-pressed="true"][data-kind="out"] { background: var(--danger); color: var(--paper); }
+.two2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.paycol { display: grid; gap: 12px; min-width: 0; }
+.monthnav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.monthnav h2 { font: 700 1.2rem/1.2 var(--f-display); margin: 0; min-width: 8.5em; text-align: center; }
+.monthnav .btn { padding: 6px 10px; }
+.monthnav .chip { margin-left: auto; }
+.stat .v.pos { color: var(--ok); }
+.stat .v.neg { color: var(--danger); }
+.paymethods { margin: 0; }
+.paymethods b { color: var(--ink); font-family: var(--f-mono); font-weight: 600; }
+.paylist { display: grid; gap: 8px; }
+.payrow {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 10px; padding: 10px 12px; box-shadow: var(--shadow);
+}
+.payrow.out { border-left-color: var(--danger); }
+.payrow.edit { display: block; }
+.payrow .confirm { grid-column: 1 / -1; }
+.pdate { text-align: center; line-height: 1.1; }
+.pdate b { display: block; font: 700 1.2rem var(--f-mono); }
+.pdate span { font-size: .72rem; color: var(--muted); font-weight: 700; }
+.pnote { font-weight: 700; overflow-wrap: anywhere; }
+.psub { font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
+.pend { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.pamt { font: 600 1.02rem var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pamt.in { color: var(--ok); }
+.pamt.out { color: var(--danger); }
+.pend .acts { display: flex; gap: 2px; }
+
 /* Yedek penceresi */
 .modal-back { position: fixed; inset: 0; background: rgba(10, 14, 22, .5); display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); z-index: 50; }
 .modal { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; width: min(620px, 100%); max-height: 100%; overflow: auto; padding: 18px; display: grid; gap: 12px; }
@@ -336,6 +370,7 @@ html { -webkit-tap-highlight-color: transparent; }
     <button class="tab" role="tab" id="tab-orders" aria-selected="true" type="button">Siparişler <span class="count" id="cntOrders">0</span></button>
     <button class="tab" role="tab" id="tab-customers" aria-selected="false" type="button">Müşteriler <span class="count" id="cntCustomers">0</span></button>
     <button class="tab" role="tab" id="tab-products" aria-selected="false" type="button">Ürünler <span class="count" id="cntProducts">0</span></button>
+    <button class="tab" role="tab" id="tab-payments" aria-selected="false" type="button">Ödemeler <span class="count" id="cntPayments">0</span></button>
     <button class="tab" role="tab" id="tab-ideas" aria-selected="false" type="button">Aklımdaki Fikirler <span class="count" id="cntIdeas">0</span></button>
   </nav>
 
@@ -397,6 +432,43 @@ html { -webkit-tap-highlight-color: transparent; }
 
     <div class="board" id="board"></div>
     <p class="hint" style="margin:0">İpucu: Durum balonuna tıklayınca sipariş bir sonraki aşamaya geçer. Bilgisayarda kartı sürükleyip başka sütuna da bırakabilirsin.</p>
+  </section>
+
+  <!-- ÖDEMELER -->
+  <section id="view-payments" hidden>
+    <div class="ideas-layout">
+      <form class="panel ideaform" id="payForm" autocomplete="off">
+        <div class="seg" role="group" aria-label="Kayıt türü">
+          <button class="seg-btn" type="button" data-kind="in" aria-pressed="true">Gelen ödeme</button>
+          <button class="seg-btn" type="button" data-kind="out" aria-pressed="false">Gider</button>
+        </div>
+        <div class="two2">
+          <div class="fld"><label for="payAmount">Tutar</label><div class="price-in"><input class="inp" id="payAmount" inputmode="decimal" placeholder="0,00"><span>₺</span></div></div>
+          <div class="fld"><label for="payDate">Tarih</label><input class="inp" id="payDate" type="date"></div>
+        </div>
+        <div class="fld"><label for="payMethod">Ödeme şekli</label><select class="inp" id="payMethod"></select></div>
+        <div class="fld" id="payCustFld"><label for="payCust">Müşteri (isteğe bağlı)</label><select class="inp" id="payCust"></select></div>
+        <div class="fld"><label for="payNote">Açıklama</label><input class="inp" id="payNote" maxlength="160" placeholder="ör. Kapora, kalan ödeme"></div>
+        <button class="btn primary" type="submit" id="paySubmit" style="justify-content:center">Gelen ödemeyi kaydet</button>
+        <p class="hint warn" id="payHint" style="margin:0" hidden></p>
+        <p class="hint" style="margin:0">Burayı sen tutarsın: siparişler buraya kendiliğinden yazılmaz. Gelen ödemeler cironu, giderler filament, kargo gibi harcamalarını gösterir.</p>
+      </form>
+      <div class="paycol">
+        <div class="monthnav">
+          <button class="btn" type="button" id="payPrev" aria-label="Önceki ay">‹</button>
+          <h2 id="payMonthLabel"></h2>
+          <button class="btn" type="button" id="payNext" aria-label="Sonraki ay">›</button>
+          <button class="chip" type="button" id="payAll" aria-pressed="false">Tüm zamanlar</button>
+        </div>
+        <div class="summary" id="paySummary"></div>
+        <p class="hint paymethods" id="payMethods" hidden></p>
+        <div class="bar">
+          <div class="filters" id="payFilters"></div>
+          <input class="inp search" id="paySearch" type="search" placeholder="Açıklama ya da müşteri ara">
+        </div>
+        <div class="paylist" id="payList"></div>
+      </div>
+    </div>
   </section>
 
   <!-- FİKİRLER -->
@@ -508,6 +580,11 @@ html { -webkit-tap-highlight-color: transparent; }
     return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : NaN;
   }
   const priceText = (n) => String(n).replace(".", ",");
+  /* Yerel saatle YYYY-AA-GG (ödeme tarihleri bu biçimde saklanır) */
+  function localYmd(t = Date.now()) {
+    const d = new Date(t);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
 
   function sampleData() {
     const h = 3600e3, now = Date.now();
@@ -534,6 +611,11 @@ html { -webkit-tap-highlight-color: transparent; }
         { id: uid(), title: "Örnek: Duvara asılı filament makarası tutucu", body: "4 makara, 0,4 mm nozul.\nPETG, %25 dolgu. Rulmanlı mil (608ZZ) dene.", createdAt: now - 30 * h, sample: true },
         { id: uid(), title: "Örnek: Kulaklık askısı – masa kenarı", body: "Sıkıştırmalı kelepçe, 15–40 mm masa kalınlığı.", createdAt: now - 90 * h, sample: true },
       ],
+      payments: [
+        { id: uid(), kind: "in", amount: 1250, date: localYmd(now - 70 * h), method: "havale", customer: "Örnek: Elif Şahin", note: "Örnek: Anahtarlık siparişinin ödemesi", createdAt: now - 70 * h, sample: true },
+        { id: uid(), kind: "in", amount: 200, date: localYmd(now - 20 * h), method: "nakit", customer: "Örnek: Kaan Yıldız", note: "Örnek: Kapora", createdAt: now - 20 * h, sample: true },
+        { id: uid(), kind: "out", amount: 650, date: localYmd(now - 50 * h), method: "kart", customer: "", note: "Örnek: 2 kg PETG filament", createdAt: now - 50 * h, sample: true },
+      ],
     };
   }
 
@@ -549,6 +631,7 @@ html { -webkit-tap-highlight-color: transparent; }
       for (const o of [...d.orders].sort((a, b) => b.createdAt - a.createdAt)) if (o.product && !d.products.some((p) => norm(p.name) === norm(o.product)))
         d.products.push({ id: uid(), name: o.product, price: Number.isFinite(Number(o.unit ?? o.price)) ? Number(o.unit ?? o.price) : null, material: "", note: "", createdAt: o.createdAt || Date.now(), ...(o.sample ? { sample: true } : {}) });
     }
+    if (!Array.isArray(d.payments)) d.payments = [];
     return d;
   }
 
@@ -577,7 +660,7 @@ html { -webkit-tap-highlight-color: transparent; }
   const state = { data: load(), editing: null, confirming: null, editingIdea: null, confirmingIdea: null, fromIdea: null, q: "", iq: "",
     editingCust: null, confirmingCust: null, cq: "", editingProd: null, confirmingProd: null, pq: "" };
 
-  const LISTS = ["orders", "ideas", "customers", "products"];
+  const LISTS = ["orders", "ideas", "customers", "products", "payments"];
   const anySample = () => LISTS.some((k) => state.data[k].some((x) => x.sample));
   function dropSamples() {
     const had = anySample();
@@ -593,7 +676,7 @@ html { -webkit-tap-highlight-color: transparent; }
   }
 
   /* ---------- Sekmeler ---------- */
-  const TABS = ["orders", "customers", "products", "ideas"];
+  const TABS = ["orders", "customers", "products", "payments", "ideas"];
   function setTab(tab) {
     if (!TABS.includes(tab)) tab = "orders";
     uiPrefs.tab = tab; saveUi();
@@ -691,7 +774,7 @@ html { -webkit-tap-highlight-color: transparent; }
   }
 
   /* Sipariş değişince müşteri ve ürün istatistikleri de yenilenir */
-  function renderOrders() { renderSummary(); renderFilters(); renderBoard(); renderCustomers(); renderProducts(); renderLists(); }
+  function renderOrders() { renderSummary(); renderFilters(); renderBoard(); renderCustomers(); renderProducts(); renderLists(); renderPayments(); }
 
   function setStatus(id, s) {
     const o = state.data.orders.find((x) => x.id === id);
@@ -739,6 +822,7 @@ html { -webkit-tap-highlight-color: transparent; }
     if (state.editingIdea || state.confirmingIdea) { state.editingIdea = state.confirmingIdea = null; renderIdeas(); }
     if (state.editingCust || state.confirmingCust) { state.editingCust = state.confirmingCust = null; renderCustomers(); }
     if (state.editingProd || state.confirmingProd) { state.editingProd = state.confirmingProd = null; renderProducts(); }
+    if (state.editingPay || state.confirmingPay) { state.editingPay = state.confirmingPay = null; renderPayments(); }
   });
 
   /* Sürükle bırak */
@@ -898,9 +982,10 @@ html { -webkit-tap-highlight-color: transparent; }
     if (oldName === newName) return 0;
     let n = 0;
     for (const o of state.data.orders) if (key(o[field]) === key(oldName)) { o[field] = newName; n++; }
+    if (field === "customer") for (const p of state.data.payments) if (p.customer && key(p.customer) === key(oldName)) p.customer = newName;
     return n;
   }
-  function renderLists() { fillFormSelects(); }
+  function renderLists() { fillFormSelects(); fillPayCust(); }
   function startOrder({ customer, product, price }) {
     setTab("orders");
     if (customer != null) setCust(customer);
@@ -1248,12 +1333,18 @@ html { -webkit-tap-highlight-color: transparent; }
       material: String(p.material || ""), note: String(p.note || ""),
       createdAt: Number(p.createdAt) || Date.now(), ...(p.sample ? { sample: true } : {}),
     })) : undefined;
+    const payments = Array.isArray(d.payments) ? d.payments.filter((p) => p && Number.isFinite(Number(p.amount))).map((p) => ({
+      id: String(p.id || uid()), kind: p.kind === "out" ? "out" : "in", amount: Math.abs(Number(p.amount)),
+      date: /^\d{4}-\d{2}-\d{2}$/.test(String(p.date)) ? String(p.date) : localYmd(Number(p.createdAt) || Date.now()),
+      method: Object.hasOwn(PAY_METHODS, p.method) ? p.method : "diger", customer: String(p.customer || ""), note: String(p.note || ""),
+      createdAt: Number(p.createdAt) || Date.now(), ...(p.sample ? { sample: true } : {}),
+    })) : [];
     snapshot("Yedek yüklenmeden önce");
-    state.data = deriveLists({ orders, ideas, customers, products });
+    state.data = deriveLists({ orders, ideas, customers, products, payments });
     state.editing = state.confirming = state.editingIdea = state.confirmingIdea = null;
-    state.editingCust = state.confirmingCust = state.editingProd = state.confirmingProd = null; setFromIdea(null);
+    state.editingCust = state.confirmingCust = state.editingProd = state.confirmingProd = state.editingPay = state.confirmingPay = null; setFromIdea(null);
     save(); renderOrders(); renderIdeas(); closeModal();
-    toast(`Yedek yüklendi: ${orders.length} sipariş, ${state.data.customers.length} müşteri, ${state.data.products.length} ürün, ${ideas.length} fikir`);
+    toast(`Yedek yüklendi: ${orders.length} sipariş, ${state.data.customers.length} müşteri, ${state.data.products.length} ürün, ${ideas.length} fikir, ${payments.length} ödeme kaydı`);
     return null;
   }
 
@@ -1280,6 +1371,156 @@ html { -webkit-tap-highlight-color: transparent; }
     r.onload = () => { $("modalArea").value = String(r.result); $("modalErr").hidden = true; toast(`“${f.name}” okundu, yüklemek için onayla`); };
     r.onerror = () => { $("modalErr").textContent = "Dosya okunamadı."; $("modalErr").hidden = false; };
     r.readAsText(f); e.target.value = "";
+  });
+
+  /* ---------- Ödemeler: elle tutulan gelen ödemeler ve giderler ----------
+     Siparişlerden bağımsızdır; "Sipariş tutarı" yalnızca karşılaştırma için gösterilir. */
+  const PAY_METHODS = { nakit: "Nakit", havale: "Havale / EFT", kart: "Kart", diger: "Diğer" };
+  const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+  const thisMonth = () => localYmd().slice(0, 7);
+  Object.assign(state, { payKind: "in", payMonth: thisMonth(), payLastMonth: thisMonth(), payFilter: "all", payQ: "", editingPay: null, confirmingPay: null });
+  const monthLabel = (ym) => { const [y, m] = ym.split("-").map(Number); return `${MONTHS[m - 1]} ${y}`; };
+  const shiftMonth = (ym, step) => { const [y, m] = ym.split("-").map(Number); const t = new Date(y, m - 1 + step, 1); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}`; };
+  const inPeriod = (ymd) => state.payMonth === "all" || ymd.slice(0, 7) === state.payMonth;
+  const methodOptions = (cur) => Object.entries(PAY_METHODS).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${v}</option>`).join("");
+  function payCustOptions(cur = "") {
+    const names = state.data.customers.map((c) => c.name).sort((a, b) => a.localeCompare(b, "tr"));
+    if (cur && !names.some((n) => key(n) === key(cur))) names.unshift(cur);
+    return `<option value="">Müşteri yok</option>` + names.map((n) => `<option value="${esc(n)}" ${cur && key(n) === key(cur) ? "selected" : ""}>${esc(n)}</option>`).join("");
+  }
+  function fillPayCust() {
+    const s = $("payCust"), cur = s.value;
+    s.innerHTML = payCustOptions();
+    s.value = [...s.options].some((o) => o.value === cur) ? cur : "";
+  }
+  $("payMethod").innerHTML = methodOptions("nakit");
+  $("payDate").value = localYmd();
+
+  function setPayKind(k) {
+    state.payKind = k;
+    for (const b of $("payForm").querySelectorAll(".seg-btn")) b.setAttribute("aria-pressed", b.dataset.kind === k);
+    $("paySubmit").textContent = k === "in" ? "Gelen ödemeyi kaydet" : "Gideri kaydet";
+    $("payCustFld").hidden = k !== "in";
+    $("payNote").placeholder = k === "in" ? "ör. Kapora, kalan ödeme" : "ör. 2 kg PLA filament, kargo";
+  }
+  $("payForm").addEventListener("click", (e) => { const b = e.target.closest(".seg-btn"); if (b) setPayKind(b.dataset.kind); });
+  $("payForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const amount = parsePrice($("payAmount").value), hint = $("payHint");
+    if (Number.isNaN(amount) || amount <= 0) {
+      hint.textContent = "Tutarı sayı olarak yaz, ör. 250 ya da 1.250,50."; hint.hidden = false; $("payAmount").focus(); return;
+    }
+    hint.hidden = true;
+    const date = $("payDate").value || localYmd();
+    const customer = state.payKind === "in" ? $("payCust").value : "";
+    const wasSample = dropSamples();
+    state.data.payments.push({ id: uid(), kind: state.payKind, amount, date, method: $("payMethod").value, customer, note: $("payNote").value.trim(), createdAt: Date.now() });
+    if (state.payMonth !== "all") state.payMonth = state.payLastMonth = date.slice(0, 7);
+    save(); renderOrders(); renderIdeas();
+    $("payAmount").value = ""; $("payNote").value = "";
+    toast(`${state.payKind === "in" ? "Gelen ödeme" : "Gider"} kaydedildi: ${money.format(amount)}${wasSample ? ", örnekler kaldırıldı" : ""}`);
+  });
+
+  function payRowHtml(p) {
+    if (state.editingPay === p.id) {
+      return `<article class="payrow edit ${p.kind}" data-id="${p.id}">
+        <form class="editgrid" data-payedit="${p.id}">
+          <div class="two">
+            <div class="fld"><label for="pe-k-${p.id}">Tür</label><select class="inp" id="pe-k-${p.id}" name="k"><option value="in" ${p.kind === "in" ? "selected" : ""}>Gelen ödeme</option><option value="out" ${p.kind === "out" ? "selected" : ""}>Gider</option></select></div>
+            <div class="fld"><label for="pe-a-${p.id}">Tutar (₺)</label><input class="inp" id="pe-a-${p.id}" name="a" inputmode="decimal" value="${priceText(p.amount)}"></div>
+          </div>
+          <div class="two">
+            <div class="fld"><label for="pe-d-${p.id}">Tarih</label><input class="inp" id="pe-d-${p.id}" name="d" type="date" value="${p.date}"></div>
+            <div class="fld"><label for="pe-m-${p.id}">Ödeme şekli</label><select class="inp" id="pe-m-${p.id}" name="m">${methodOptions(p.method)}</select></div>
+          </div>
+          <div class="fld"><label for="pe-c-${p.id}">Müşteri</label><select class="inp" id="pe-c-${p.id}" name="c">${payCustOptions(p.customer)}</select></div>
+          <div class="fld"><label for="pe-n-${p.id}">Açıklama</label><input class="inp" id="pe-n-${p.id}" name="n" maxlength="160" value="${esc(p.note)}"></div>
+          <p class="hint warn" data-err hidden></p>
+          <div class="editacts"><button class="btn" type="button" data-pact="cancel">Vazgeç</button><button class="btn primary" type="submit">Kaydet</button></div>
+        </form></article>`;
+    }
+    const [y, m, d] = p.date.split("-").map(Number);
+    const sub = [p.customer ? esc(p.customer) : "", PAY_METHODS[p.method] || "", y !== new Date().getFullYear() ? String(y) : ""].filter(Boolean).join(" · ");
+    const conf = state.confirmingPay === p.id ? `<div class="confirm"><span>Bu kayıt silinsin mi?</span><button class="btn" type="button" data-pact="nodel">Vazgeç</button><button class="btn danger solid" type="button" data-pact="del">Sil</button></div>` : "";
+    return `<article class="payrow ${p.kind}" data-id="${p.id}">
+      <div class="pdate"><b>${d}</b><span>${MONTHS[m - 1].slice(0, 3)}</span></div>
+      <div style="min-width:0"><div class="pnote">${esc(p.note || (p.kind === "in" ? "Gelen ödeme" : "Gider"))}${p.sample ? ' <span class="sample">örnek</span>' : ""}</div><div class="psub">${sub}</div></div>
+      <div class="pend">
+        <div class="pamt ${p.kind}">${p.kind === "in" ? "+" : "−"} ${money.format(p.amount)}</div>
+        <div class="acts">
+          <button class="btn ghost" type="button" data-pact="edit" title="Düzenle" aria-label="Düzenle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>
+          <button class="btn ghost danger" type="button" data-pact="askdel" title="Sil" aria-label="Sil"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+        </div>
+      </div>${conf}</article>`;
+  }
+
+  function renderPayments() {
+    const all = state.data.payments;
+    $("cntPayments").textContent = all.length;
+    const isAll = state.payMonth === "all";
+    $("payMonthLabel").textContent = isAll ? "Tüm zamanlar" : monthLabel(state.payMonth);
+    $("payAll").setAttribute("aria-pressed", isAll);
+    const per = all.filter((p) => inPeriod(p.date));
+    const of = (k) => per.filter((p) => p.kind === k);
+    const total = (list) => list.reduce((a, p) => a + p.amount, 0);
+    const inc = total(of("in")), out = total(of("out")), net = Math.round((inc - out) * 100) / 100;
+    const ords = state.data.orders.filter((o) => isAll || localYmd(o.createdAt).slice(0, 7) === state.payMonth);
+    const ordTotal = ords.reduce((a, o) => a + (Number(o.price) || 0), 0);
+    $("paySummary").innerHTML = `
+      <div class="stat"><div class="k"><span class="dot" style="background:var(--ok)"></span>Gelen (ciro)</div><div class="v">${money.format(inc)}</div><div class="s">${of("in").length} ödeme</div></div>
+      <div class="stat"><div class="k"><span class="dot" style="background:var(--danger)"></span>Giden</div><div class="v">${money.format(out)}</div><div class="s">${of("out").length} gider</div></div>
+      <div class="stat"><div class="k">Net</div><div class="v ${net > 0 ? "pos" : net < 0 ? "neg" : ""}">${money.format(net)}</div><div class="s">${net < 0 ? "Gider gelirden fazla" : inc > 0 ? `Kâr oranı %${Math.round((net / inc) * 100)}` : "Gelen − giden"}</div></div>
+      <div class="stat"><div class="k">Sipariş tutarı</div><div class="v" title="Bu dönemde açılan siparişlerin toplamı">${money.format(ordTotal)}</div><div class="s">${ords.length} sipariş, karşılaştırma için</div></div>`;
+    const byMethod = Object.keys(PAY_METHODS).map((k) => [k, total(of("in").filter((p) => p.method === k))]).filter(([, v]) => v > 0);
+    $("payMethods").hidden = !byMethod.length;
+    $("payMethods").innerHTML = "Gelen ödemeler: " + byMethod.map(([k, v]) => `${PAY_METHODS[k]} <b>${money.format(v)}</b>`).join(" · ");
+    $("payFilters").innerHTML = [["all", "Tümü", per.length, null], ["in", "Gelen", of("in").length, "--ok"], ["out", "Giden", of("out").length, "--danger"]]
+      .map(([k, label, c, color]) => `<button class="chip" type="button" data-pf="${k}" aria-pressed="${state.payFilter === k}">${color ? `<span class="dot" style="background:var(${color})"></span>` : ""}${label} <span class="count">${c}</span></button>`).join("");
+    const q = norm(state.payQ.trim());
+    const list = per
+      .filter((p) => state.payFilter === "all" || p.kind === state.payFilter)
+      .filter((p) => !q || norm(p.note + " " + p.customer).includes(q))
+      .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+    const empty = per.length ? "Bu filtreye uyan kayıt yok"
+      : isAll ? "Henüz kayıt yok. İlk gelen ödemeni ya da giderini formdan ekle." : `${monthLabel(state.payMonth)} için kayıt yok`;
+    $("payList").innerHTML = list.length ? list.map(payRowHtml).join("") : `<div class="empty">${empty}</div>`;
+    const ed = $("payList").querySelector("form[data-payedit] input");
+    if (ed && document.activeElement?.closest?.("form[data-payedit]") == null) ed.focus();
+  }
+
+  const goMonth = (ym) => { state.payMonth = state.payLastMonth = ym; state.editingPay = state.confirmingPay = null; renderPayments(); };
+  $("payPrev").onclick = () => goMonth(shiftMonth(state.payMonth === "all" ? state.payLastMonth : state.payMonth, -1));
+  $("payNext").onclick = () => goMonth(shiftMonth(state.payMonth === "all" ? state.payLastMonth : state.payMonth, 1));
+  $("payAll").onclick = () => {
+    if (state.payMonth === "all") state.payMonth = state.payLastMonth; else state.payMonth = "all";
+    renderPayments();
+  };
+  $("payFilters").addEventListener("click", (e) => { const b = e.target.closest("[data-pf]"); if (b) { state.payFilter = b.dataset.pf; renderPayments(); } });
+  $("paySearch").addEventListener("input", (e) => { state.payQ = e.target.value; renderPayments(); });
+  $("payList").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pact]"); if (!b) return;
+    const id = b.closest("[data-id]")?.dataset.id;
+    const p = state.data.payments.find((x) => x.id === id); if (!p) return;
+    switch (b.dataset.pact) {
+      case "edit": state.editingPay = id; state.confirmingPay = null; break;
+      case "cancel": state.editingPay = null; break;
+      case "askdel": state.confirmingPay = id; break;
+      case "nodel": state.confirmingPay = null; break;
+      case "del":
+        snapshot(`${money.format(p.amount)} tutarlı ${p.kind === "in" ? "ödeme" : "gider"} silinmeden önce`);
+        state.data.payments = state.data.payments.filter((x) => x.id !== id);
+        state.confirmingPay = null; save(); renderOrders(); toast("Kayıt silindi"); return;
+    }
+    renderPayments();
+  });
+  $("payList").addEventListener("submit", (e) => {
+    const form = e.target.closest("form[data-payedit]"); if (!form) return;
+    e.preventDefault();
+    const p = state.data.payments.find((x) => x.id === form.dataset.payedit); if (!p) return;
+    const amount = parsePrice(form.a.value), err = form.querySelector("[data-err]");
+    if (Number.isNaN(amount) || amount <= 0) { err.textContent = "Tutarı sayı olarak yaz, ör. 250 ya da 1.250,50."; err.hidden = false; return; }
+    Object.assign(p, { kind: form.k.value, amount, date: form.d.value || p.date, method: form.m.value, customer: form.c.value, note: form.n.value.trim() });
+    state.editingPay = null; save(); renderOrders(); toast("Değişiklikler kaydedildi");
   });
 
   /* ---------- Otomatik yedek ----------
