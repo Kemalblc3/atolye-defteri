@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1240e0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Maliyet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Maliyet Hesaplayıcı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, money tool
+   IDEA a print-shop price slip: one number in, the full breakdown out
+   PICTURE the live breakdown with a stacked bar of cost parts
+   COLOUR white ground, black ink, cobalt strip, pale cobalt zones
+   TYPE Space Grotesk + Inter
+   LAYOUT laptop: filament input left, result right; phone: title, input, result */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#eef1fa);--mute:light-dark(#5b6275,#9aa3ba);--line:light-dark(#d9deea,#262c40);--zone:light-dark(#eef2ff,#131a33);--co:light-dark(#1240e0,#5b82ff);--co2:light-dark(#8fa6f5,#3354c4);--co3:light-dark(#c9d5fb,#24346f);--ok:light-dark(#0b7a43,#4fd18b);--in:light-dark(#fff,#0f1425)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{background:var(--co);color:#fff;padding-block:22px}
+header .in,main{max-width:1080px;margin:0 auto}
+h1{font:700 clamp(30px,4vw,40px)/1.05 "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:0}
+header p{margin:6px 0 0;opacity:.85;font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;padding-block:28px 48px}
+.panel{border:1px solid var(--line);border-radius:8px;padding:22px}
+.main-lbl{font:600 19px/1.2 "Space Grotesk",sans-serif;display:block;margin-bottom:10px}
+.unit{position:relative}
+.unit span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:14px;pointer-events:none}
+input{font:16px Inter,sans-serif;color:var(--ink);background:var(--in);border:1px solid var(--line);border-radius:6px;padding:9px 34px 9px 10px;width:100%;height:42px;text-align:right;font-variant-numeric:tabular-nums}
+input:focus{outline:2px solid var(--co);outline-offset:-1px;border-color:var(--co)}
+.unit.w input{padding-right:70px}
+.t{height:56px;font:700 24px "Space Grotesk",sans-serif;padding-right:48px;}
+#ad{padding-right:76px;}
+.t{border:2px solid var(--co)}
+#gr{height:72px;font:700 34px "Space Grotesk",sans-serif;padding-right:44px;border:2px solid var(--co)}
+.unit.lg span{font-size:22px;color:var(--co);font-weight:600}
+.hint{font-size:14px;color:var(--mute);margin:10px 0 0}
+details{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:600;font-size:15px;padding:6px 0}
+.set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.set label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.btn{font:500 15px Inter,sans-serif;height:42px;padding:0 16px;border-radius:6px;border:1px solid var(--co);background:none;color:var(--co);cursor:pointer;margin-top:14px}
+.btn:hover{background:var(--zone)}
+aside{position:sticky;top:16px;align-self:start}
+.res{background:var(--zone);border-radius:8px;padding:22px}
+.bigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:16px 20px}
+.big{font:700 clamp(28px,3.2vw,40px)/1 "Space Grotesk",sans-serif;letter-spacing:-.02em;white-space:nowrap;color:var(--co)}
+.biglbl{font-size:14px;color:var(--mute);margin-bottom:6px}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;margin:18px 0 10px;background:var(--line)}
+.bar i{display:block;height:100%;transition:width .3s}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute)}
+.leg b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+dl{display:grid;grid-template-columns:1fr auto;gap:8px 12px;margin:18px 0 0;font-size:15px}
+dt{color:var(--mute)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+dl .tot{border-top:1px solid var(--line);padding-top:8px;font-weight:600;color:var(--ink)}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}aside{position:static}}
+@media(max-width:420px){.set{grid-template-columns:minmax(0,1fr)}}
+
+body{margin:0}
+header{padding-top:calc(22px + env(safe-area-inset-top,0px))}
+main{padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))}
+</style>
+</head>
+<body>
+
+<header class="pad"><div class="in">
+  <h1>Maliyet Hesaplayıcı</h1>
+  <p>Toplam filament, baskı süresi ve adet yazın; toplu fiyat ve adet fiyatı otomatik çıksın.</p>
+</div></header>
+
+<main class="pad">
+  <section class="panel">
+    <label class="main-lbl" for="gr">Kullanılan filament</label>
+    <div class="unit lg"><input id="gr" type="number" min="0" step="any" inputmode="decimal"><span>g</span></div>
+    <p class="hint" id="filhint"></p>
+    <label class="set" style="grid-template-columns:minmax(0,1fr);font-size:14px;color:var(--mute);gap:4px" for="kg">Filament kg fiyatı<div class="unit w"><input id="kg" type="number" min="0" step="any" inputmode="decimal"><span>₺/kg</span></div></label>
+    <div class="main-lbl" style="margin-top:22px">Baskı süresi</div>
+    <div class="set" style="margin-top:0">
+      <div class="unit lg"><input id="sa" class="t" type="number" min="0" step="1" inputmode="numeric" aria-label="Saat"><span>sa</span></div>
+      <div class="unit lg"><input id="dk" class="t" type="number" min="0" max="59" step="1" inputmode="numeric" aria-label="Dakika"><span>dk</span></div>
+    </div>
+    <p class="hint" id="elhint"></p>
+    <label class="main-lbl" style="margin-top:22px" for="ad">Ürün adedi</label>
+    <div class="unit lg"><input id="ad" class="t" type="number" min="1" step="1" inputmode="numeric"><span>adet</span></div>
+    <p class="hint">Bu baskıdan (veya toplam filament/sürede) kaç ürün çıktı.</p>
+
+    <details>
+      <summary>Otomatik oranlar (isterseniz değiştirin)</summary>
+      <div class="set" id="set"></div>
+      <button class="btn" id="def" type="button">Varsayılanlara dön</button>
+    </details>
+  </section>
+
+  <aside>
+    <div class="res">
+      <div class="bigs">
+        <div><div class="biglbl" id="totlbl">Toplam fiyat (KDV dahil)</div><div class="big" id="sale">0 ₺</div></div>
+        <div><div class="biglbl">Adet fiyatı (KDV dahil)</div><div class="big" id="unit">0 ₺</div></div>
+      </div>
+      <div class="bar" id="bar"></div>
+      <div class="leg">
+        <span><b style="background:var(--co)"></b>Filament</span>
+        <span><b style="background:var(--co2)"></b>Diğer giderler</span>
+        <span><b style="background:var(--ok)"></b>Kâr</span>
+        <span><b style="background:var(--co3)"></b>KDV</span>
+      </div>
+      <dl id="dl"></dl>
+    </div>
+  </aside>
+</main>
+
+<script>
+{
+const KEY='maliyet-3d-v4';
+const DEF={gr:100,kg:750,sa:3,dk:0,ad:1,w:150,kwh:3,ma:10,fi:10,is:30,amb:10,pr:50,vat:20};
+const F=[
+  {k:'w',l:'Yazıcı ortalama gücü',u:'W',d:''},
+  {k:'kwh',l:'Elektrik fiyatı',u:'₺/kWh',d:''},
+  {k:'ma',l:'Makine yıpranması',u:'%',d:'filamentin'},
+  {k:'fi',l:'Fire / hatalı baskı',u:'%',d:'filamentin'},
+  {k:'is',l:'İşçilik',u:'%',d:'filamentin'},
+  {k:'amb',l:'Ambalaj',u:'₺',d:'adet başı'},
+  {k:'pr',l:'Kâr marjı',u:'%',d:'maliyetin'},
+  {k:'vat',l:'KDV',u:'%',d:''}
+];
+let st;
+try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!st||typeof st!=='object')st={...DEF};
+const $=id=>document.getElementById(id);
+const fmt=v=>new Intl.NumberFormat('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v)+' ₺';
+const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:0};
+
+$('set').innerHTML=F.map(f=>`<label for="${f.k}">${f.l}${f.d?' ('+f.d+')':''}<div class="unit${f.u.length>2?' w':''}"><input id="${f.k}" type="number" min="0" step="any" inputmode="decimal"><span>${f.u}</span></div></label>`).join('');
+
+function sync(){$('gr').value=st.gr;$('kg').value=st.kg;$('sa').value=st.sa;$('dk').value=st.dk;$('ad').value=st.ad;F.forEach(f=>$(f.k).value=st[f.k])}
+
+function calc(){
+  const fil=num(st.gr)*num(st.kg)/1000;
+  $('filhint').textContent=`${num(st.gr)} g × ${num(st.kg)} ₺/kg = ${fmt(fil)}`;
+  const hrs=num(st.sa)+num(st.dk)/60, kw=hrs*num(st.w)/1000, el=kw*num(st.kwh);
+  const n2=v=>v.toLocaleString('tr-TR',{maximumFractionDigits:2});
+  $('elhint').textContent=`${n2(hrs)} saat × ${num(st.w)} W = ${n2(kw)} kWh × ${num(st.kwh)} ₺ = ${fmt(el)} elektrik`;
+  const parts=[[`Elektrik (${n2(hrs)} sa)`,el],...[['ma','Makine yıpranması'],['fi','Fire / hatalı baskı'],['is','İşçilik']].map(([k,l])=>[`${l} (%${num(st[k])})`,fil*num(st[k])/100])];
+  const q=Math.max(1,Math.round(num(st.ad))||1);
+  parts.push([`Ambalaj (${q} × ${fmt(num(st.amb))})`,fil>0?num(st.amb)*q:0]);
+  const other=parts.reduce((a,p)=>a+p[1],0);
+  const cost=fil+other, prof=cost*num(st.pr)/100, net=cost+prof, vat=net*num(st.vat)/100, sale=net+vat;
+  const rows=[[`Filament (${num(st.gr)} g)`,fil],...parts,['Toplam maliyet',cost,1],[`Kâr (%${num(st.pr)})`,prof],['KDV hariç fiyat',net],[`KDV (%${num(st.vat)})`,vat],['Toplam fiyat (KDV dahil)',sale,1],['Adet başı maliyet',cost/q],['Adet başı KDV hariç',net/q],['Adet fiyatı (KDV dahil)',sale/q,1]];
+  $('dl').innerHTML=rows.map(([l,v,t])=>`<dt${t?' class="tot"':''}>${l}</dt><dd${t?' class="tot"':''}>${fmt(v)}</dd>`).join('');
+  $('sale').textContent=fmt(sale);$('unit').textContent=fmt(sale/q);
+  $('totlbl').textContent=`Toplam fiyat, ${q} adet (KDV dahil)`;
+  const w=v=>sale>0?(v/sale*100).toFixed(2)+'%':'0';
+  $('bar').innerHTML=`<i style="width:${w(fil)};background:var(--co)"></i><i style="width:${w(other)};background:var(--co2)"></i><i style="width:${w(prof)};background:var(--ok)"></i><i style="width:${w(vat)};background:var(--co3)"></i>`;
+  try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
+}
+
+['gr','kg','sa','dk','ad',...F.map(f=>f.k)].forEach(k=>$(k).addEventListener('input',e=>{st[k]=e.target.value;calc()}));
+$('def').onclick=()=>{st={...DEF,gr:st.gr,kg:st.kg,sa:st.sa,dk:st.dk,ad:st.ad};sync();calc()};
+sync();calc();
+}
+</script>
+
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
+</body>
+</html>
